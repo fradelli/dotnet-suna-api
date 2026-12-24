@@ -1,0 +1,14 @@
+bin/
+obj/
+artifacts/
+TestResults/
+.vs/
+.idea/
+.vscode/
+*.user
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+.delivery/
+.claude/settings.local.json
