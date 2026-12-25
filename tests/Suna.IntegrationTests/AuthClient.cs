@@ -42,6 +42,9 @@ internal sealed class AuthClient(ApiFactory factory) : IDisposable
     public Task<HttpResponseMessage> ConsumeAsync(string token) =>
         _http.PostAsJsonAsync("/auth/magic-link/consume", new { token }, Cancellation);
 
+    public Task<HttpResponseMessage> SignInWithGoogleAsync(string credential) =>
+        _http.PostAsJsonAsync("/auth/google/sign-in", new { credential }, Cancellation);
+
     /// <summary>Signs an invited email in with a new link.</summary>
     public async Task<SignedIn> SignInAsync(string email)
     {

@@ -13,4 +13,4 @@ public interface IBetaTesterStore
 }
 
 /// <summary>How many rows each table has about one email.</summary>
-public sealed record BetaTesterData(int Invitations, int MagicLinks, int Accounts, int Sessions);
+public sealed record BetaTesterData(int Invitations, int MagicLinks, int Accounts, int ExternalIdentities, int Sessions);

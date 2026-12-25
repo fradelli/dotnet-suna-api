@@ -17,6 +17,9 @@ internal sealed class BetaTesterStore(SunaDbContext context) : IBetaTesterStore
             await context.BetaInvitations.CountAsync(invitation => invitation.Email == email, cancellationToken),
             await context.MagicLinks.CountAsync(link => link.Email == email, cancellationToken),
             await accounts.CountAsync(cancellationToken),
+            await context.ExternalIdentities.CountAsync(
+                identity => accounts.Any(account => account.Id == identity.AccountId),
+                cancellationToken),
             await context.Sessions.CountAsync(
                 session => accounts.Any(account => account.Id == session.AccountId),
                 cancellationToken));
@@ -26,7 +29,7 @@ internal sealed class BetaTesterStore(SunaDbContext context) : IBetaTesterStore
     {
         await context.MagicLinks.Where(link => link.Email == email).ExecuteDeleteAsync(cancellationToken);
 
-        // The foreign keys delete the sessions and the refresh tokens of the account.
+        // The foreign keys delete the external identities, the sessions, and the refresh tokens of the account.
         await context.Accounts.Where(account => account.Email == email).ExecuteDeleteAsync(cancellationToken);
         await context.BetaInvitations
             .Where(invitation => invitation.Email == email)

@@ -39,9 +39,15 @@ public sealed class BetaTesterTests(PostgresFixture postgres)
         using var client = new AuthClient(factory);
         await client.InviteAsync("other@example.com");
         await client.InviteAsync(Email);
-        await client.SignInAsync("other@example.com");
-        await client.SignInAsync(Email);
-        const string found = "Invitations: 1\nMagic links: 1\nAccounts: 1\nSessions: 1\n";
+
+        foreach (var email in new[] { "other@example.com", Email })
+        {
+            await client.SignInAsync(email);
+            using var google = await client.SignInWithGoogleAsync(factory.Google.Issue(email, subject: email));
+            Assert.Equal(HttpStatusCode.OK, google.StatusCode);
+        }
+
+        const string found = "Invitations: 1\nMagic links: 1\nAccounts: 1\nExternal identities: 1\nSessions: 2\n";
 
         Assert.EndsWith(found, (await RunAsync(factory, "locate", Email)).Output, StringComparison.Ordinal);
         Assert.Equal(1, (await RunAsync(factory, "delete-data", $"{Email}\nno")).ExitCode);
@@ -52,7 +58,7 @@ public sealed class BetaTesterTests(PostgresFixture postgres)
         Assert.Equal(0, deleted.ExitCode);
         Assert.DoesNotContain(Email, deleted.Output, StringComparison.Ordinal);
         Assert.EndsWith(
-            found.Replace('1', '0'),
+            found.Replace('1', '0').Replace('2', '0'),
             (await RunAsync(factory, "locate", Email)).Output,
             StringComparison.Ordinal);
         Assert.EndsWith(found, (await RunAsync(factory, "locate", "other@example.com")).Output, StringComparison.Ordinal);

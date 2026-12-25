@@ -6,6 +6,7 @@ public sealed class StartupTests
 {
     [Theory]
     [InlineData("Database:ConnectionString", "Database__ConnectionString")]
+    [InlineData("Auth:GoogleClientId", "Auth__GoogleClientId")]
     [InlineData("Auth:Secret", "Auth__Secret")]
     [InlineData("Auth:WebAppUrl", "Auth__WebAppUrl")]
     [InlineData("Email:FromAddress", "Email__FromAddress")]

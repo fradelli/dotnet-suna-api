@@ -8,6 +8,7 @@ namespace Suna.Infrastructure.Auth;
 public sealed class AuthOptionsValidator(IHostEnvironment environment) : IValidateOptions<AuthOptions>
 {
     private const int MinimumSecretBytes = 32;
+    private const string GoogleClientIdSuffix = ".apps.googleusercontent.com";
 
     public ValidateOptionsResult Validate(string? name, AuthOptions options)
     {
@@ -25,6 +26,12 @@ public sealed class AuthOptionsValidator(IHostEnvironment environment) : IValida
             || !(url.Scheme == Uri.UriSchemeHttps || (environment.IsDevelopment() && url.Scheme == Uri.UriSchemeHttp)))
         {
             failures.Add("Auth__WebAppUrl must be an origin without path, with https outside development.");
+        }
+
+        if (!options.GoogleClientId.EndsWith(GoogleClientIdSuffix, StringComparison.Ordinal)
+            && !(environment.IsDevelopment() && options.GoogleClientId.Length == 0))
+        {
+            failures.Add($"Auth__GoogleClientId must end with {GoogleClientIdSuffix}. Only development can leave it empty.");
         }
 
         if (options.CrossSiteCookie && environment.IsDevelopment())

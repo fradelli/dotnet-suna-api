@@ -85,6 +85,44 @@ namespace Suna.Infrastructure.Persistence.Migrations
                     b.ToTable("beta_invitations", (string)null);
                 });
 
+            modelBuilder.Entity("Suna.Domain.Auth.ExternalIdentity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("subject");
+
+                    b.HasKey("Id")
+                        .HasName("pk_external_identities");
+
+                    b.HasIndex("AccountId", "Provider")
+                        .IsUnique()
+                        .HasDatabaseName("ix_external_identities_account_id_provider");
+
+                    b.HasIndex("Provider", "Subject")
+                        .IsUnique()
+                        .HasDatabaseName("ix_external_identities_provider_subject");
+
+                    b.ToTable("external_identities", (string)null);
+                });
+
             modelBuilder.Entity("Suna.Domain.Auth.MagicLink", b =>
                 {
                     b.Property<Guid>("Id")
@@ -253,6 +291,16 @@ namespace Suna.Infrastructure.Persistence.Migrations
                             Name = "Beach volleyball",
                             Position = 3
                         });
+                });
+
+            modelBuilder.Entity("Suna.Domain.Auth.ExternalIdentity", b =>
+                {
+                    b.HasOne("Suna.Domain.Auth.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_external_identities_accounts_account_id");
                 });
 
             modelBuilder.Entity("Suna.Domain.Auth.RefreshToken", b =>

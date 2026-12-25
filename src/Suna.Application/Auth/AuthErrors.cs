@@ -19,6 +19,15 @@ public static class AuthErrors
     public static ApplicationError MagicLinkExpired { get; } =
         new(ErrorKind.Gone, "magic_link_expired", "The magic link has expired.");
 
+    public static ApplicationError InvalidGoogleCredential { get; } =
+        new(ErrorKind.Unauthorized, "invalid_google_credential", InvalidCredentials);
+
+    public static ApplicationError ExternalIdentityConflict { get; } =
+        new(ErrorKind.Conflict, "external_identity_conflict", "The account already has another Google identity.");
+
+    public static ApplicationError GoogleUnavailable { get; } =
+        new(ErrorKind.Unavailable, ErrorCodes.ServiceUnavailable, "Google sign-in is not available now.");
+
     public static ApplicationError InvalidAccessToken { get; } =
         new(ErrorKind.Unauthorized, "invalid_access_token", InvalidCredentials);
 

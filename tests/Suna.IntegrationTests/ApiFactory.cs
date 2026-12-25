@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Suna.Application.Auth;
+using Suna.Infrastructure.Auth;
 
 namespace Suna.IntegrationTests;
 
@@ -15,6 +16,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public Dictionary<string, string> Settings { get; } = new()
     {
+        ["Auth:GoogleClientId"] = TestGoogle.ClientId,
         ["Auth:Secret"] = "top-secret-of-the-tests-with-32-characters",
         ["Auth:WebAppUrl"] = "https://app.example.com",
         ["Cors:AllowedOrigins:0"] = "https://app.example.com",
@@ -26,6 +28,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     };
 
     public TestClock Clock { get; } = new();
+
+    public TestGoogle Google => field ??= new TestGoogle(Clock);
 
     public TestInbox Inbox { get; } = new();
 
@@ -44,6 +48,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             services.AddControllers().AddApplicationPart(typeof(FailureController).Assembly);
             services.AddSingleton<TimeProvider>(Clock);
+            services.AddSingleton(provider => new GoogleSigningKeys(
+                Google,
+                Clock,
+                provider.GetRequiredService<ILogger<GoogleSigningKeys>>()));
             services.AddSingleton<IMagicLinkSender>(Inbox);
             services.AddSingleton<ILoggerProvider>(new LogCollector(Logs));
         });
