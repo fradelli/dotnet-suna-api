@@ -15,6 +15,9 @@ public sealed class TestGoogle(TimeProvider clock) : HttpMessageHandler
 
     public bool IsDown { get; set; }
 
+    /// <summary>Accepts the request and never answers it.</summary>
+    public bool IsStuck { get; set; }
+
     public int Downloads { get; private set; }
 
     public void ReplaceKey() => _key = CreateKey();
@@ -39,12 +42,18 @@ public sealed class TestGoogle(TimeProvider clock) : HttpMessageHandler
             new SigningCredentials(secret, SecurityAlgorithms.HmacSha256));
     }
 
-    protected override Task<HttpResponseMessage> SendAsync(
+    protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request,
         CancellationToken cancellationToken)
     {
         Assert.Equal("https://www.googleapis.com/oauth2/v3/certs", request.RequestUri!.ToString());
         Downloads++;
+
+        if (IsStuck)
+        {
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
+
         var key = JsonWebKeyConverter.ConvertFromRSASecurityKey(new RsaSecurityKey(_key.Rsa.ExportParameters(false))
         {
             KeyId = _key.KeyId,
@@ -54,9 +63,9 @@ public sealed class TestGoogle(TimeProvider clock) : HttpMessageHandler
             keys = new[] { new { kty = key.Kty, use = "sig", alg = "RS256", kid = key.Kid, n = key.N, e = key.E } },
         });
 
-        return Task.FromResult(IsDown
+        return IsDown
             ? new HttpResponseMessage(HttpStatusCode.InternalServerError)
-            : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) });
+            : new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) };
     }
 
     private static RsaSecurityKey CreateKey() => new(RSA.Create(2048)) { KeyId = Guid.NewGuid().ToString("N") };

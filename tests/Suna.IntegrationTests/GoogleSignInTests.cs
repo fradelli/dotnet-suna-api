@@ -215,12 +215,45 @@ public sealed class GoogleSignInTests(PostgresFixture postgres)
         await client.InviteAsync(Email);
         factory.Google.IsDown = true;
 
-        using var refused = await client.SignInWithGoogleAsync(factory.Google.Issue(Email));
-        await ErrorTests.AssertProblem(refused, HttpStatusCode.ServiceUnavailable, "service_unavailable");
+        await AssertUnavailableAsync(client, factory.Google.Issue(Email));
         Assert.Contains(factory.Logs, line => line.Contains("keys of Google", StringComparison.Ordinal));
 
+        // The next download waits for 5 seconds, whatever the tokens are.
         factory.Google.IsDown = false;
+        await AssertUnavailableAsync(client, factory.Google.Issue(Email));
+        Assert.Equal(1, factory.Google.Downloads);
+        factory.Clock.Advance(TimeSpan.FromSeconds(5));
         await SignInAsync(client, factory.Google.Issue(Email));
+        Assert.Equal(2, factory.Google.Downloads);
+    }
+
+    [Fact]
+    public async Task Sign_ins_that_wait_for_google_share_one_failure()
+    {
+        await using var factory = await postgres.CreateApiAsync();
+        using var client = new AuthClient(factory);
+        factory.Google.IsStuck = true;
+
+        await Task.WhenAll(Enumerable.Range(0, 4)
+            .Select(_ => AssertUnavailableAsync(client, factory.Google.Issue(Email))));
+
+        Assert.Equal(1, factory.Google.Downloads);
+    }
+
+    [Fact]
+    public async Task Known_key_works_for_6_hours_of_an_outage()
+    {
+        await using var factory = await postgres.CreateApiAsync();
+        using var client = new AuthClient(factory);
+        await client.InviteAsync(Email);
+        await SignInAsync(client, factory.Google.Issue(Email));
+        factory.Google.IsDown = true;
+
+        factory.Clock.Advance(TimeSpan.FromHours(5));
+        await SignInAsync(client, factory.Google.Issue(Email));
+        Assert.Equal(2, factory.Google.Downloads);
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await AssertUnavailableAsync(client, factory.Google.Issue(Email));
     }
 
     [Fact]
@@ -280,6 +313,13 @@ public sealed class GoogleSignInTests(PostgresFixture postgres)
         using var response = await client.SignInWithGoogleAsync(credential);
 
         await ErrorTests.AssertProblem(response, HttpStatusCode.Unauthorized, "invalid_google_credential");
+    }
+
+    private static async Task AssertUnavailableAsync(AuthClient client, string credential)
+    {
+        using var response = await client.SignInWithGoogleAsync(credential);
+
+        await ErrorTests.AssertProblem(response, HttpStatusCode.ServiceUnavailable, "service_unavailable");
     }
 
     private static Task RevokeAsync(AuthClient client, string email) =>

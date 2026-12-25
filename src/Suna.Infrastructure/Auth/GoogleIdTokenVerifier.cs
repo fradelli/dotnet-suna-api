@@ -1,5 +1,4 @@
 using System.Net.Mail;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -8,11 +7,10 @@ using Suna.Application.Results;
 
 namespace Suna.Infrastructure.Auth;
 
-internal sealed partial class GoogleIdTokenVerifier(
+internal sealed class GoogleIdTokenVerifier(
     IOptions<AuthOptions> options,
     GoogleSigningKeys keys,
-    TimeProvider clock,
-    ILogger<GoogleIdTokenVerifier> logger) : IGoogleIdTokenVerifier
+    TimeProvider clock) : IGoogleIdTokenVerifier
 {
     private static readonly string[] _issuers = ["https://accounts.google.com", "accounts.google.com"];
 
@@ -32,22 +30,11 @@ internal sealed partial class GoogleIdTokenVerifier(
             return AuthErrors.InvalidGoogleCredential;
         }
 
-        SecurityKey? key;
+        var key = await keys.FindAsync(keyId, cancellationToken);
 
-        try
+        if (!key.IsSuccess)
         {
-            key = await keys.FindAsync(keyId, cancellationToken);
-        }
-        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-        {
-            LogUnavailable(exception.GetType().FullName);
-
-            return AuthErrors.GoogleUnavailable;
-        }
-
-        if (key is null)
-        {
-            return AuthErrors.InvalidGoogleCredential;
+            return key.Error;
         }
 
         var result = await _handler.ValidateTokenAsync(idToken, new TokenValidationParameters
@@ -55,7 +42,7 @@ internal sealed partial class GoogleIdTokenVerifier(
             ValidIssuers = _issuers,
             ValidAudience = clientId,
             ValidAlgorithms = [SecurityAlgorithms.RsaSha256],
-            IssuerSigningKey = key,
+            IssuerSigningKey = key.Value,
             LifetimeValidator = (_, expires, _, _) => expires > clock.GetUtcNow().UtcDateTime,
         });
 
@@ -90,7 +77,4 @@ internal sealed partial class GoogleIdTokenVerifier(
                 string.IsNullOrWhiteSpace(name) ? null : name.Trim())
             : null;
     }
-
-    [LoggerMessage(Level = LogLevel.Error, Message = "The keys of Google could not be read: {ExceptionType}")]
-    private partial void LogUnavailable(string? exceptionType);
 }

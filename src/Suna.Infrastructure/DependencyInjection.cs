@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Suna.Application.Auth;
@@ -49,7 +50,8 @@ public static class DependencyInjection
         services.AddSingleton<IGoogleIdTokenVerifier, GoogleIdTokenVerifier>();
         services.AddSingleton(provider => new GoogleSigningKeys(
             new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) },
-            provider.GetRequiredService<TimeProvider>()));
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILogger<GoogleSigningKeys>>()));
         services.AddSingleton<IMagicLinkSender, SmtpMagicLinkSender>();
         services.AddSingleton<MagicLinkWorker>();
         services.AddSingleton<IMagicLinkRequests>(provider => provider.GetRequiredService<MagicLinkWorker>());

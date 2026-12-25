@@ -55,6 +55,7 @@ The web app receives an ID token from Google and sends it. The API accepts the t
 - The API stores the ID of the person in Google (`sub`) in `external_identities`. Later sign-ins find the account by this ID, so a new email in Google opens the same account. Then the new email and the email of the account both need an active invitation.
 - An account has one Google identity at most.
 - The public keys of Google stay in memory for one hour. A token with an unknown key ID causes a new download, at most once a minute.
+- A failed download is tried again after 5 seconds, and the requests that wait share the failure. Meanwhile, a known key works until 6 hours after its download.
 
 ## Errors
 

@@ -48,7 +48,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             services.AddControllers().AddApplicationPart(typeof(FailureController).Assembly);
             services.AddSingleton<TimeProvider>(Clock);
-            services.AddSingleton(new GoogleSigningKeys(Google, Clock));
+            services.AddSingleton(provider => new GoogleSigningKeys(
+                Google,
+                Clock,
+                provider.GetRequiredService<ILogger<GoogleSigningKeys>>()));
             services.AddSingleton<IMagicLinkSender>(Inbox);
             services.AddSingleton<ILoggerProvider>(new LogCollector(Logs));
         });
