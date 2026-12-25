@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Suna.Api/Suna.Api.csproj" />
+    <Project Path="src/Suna.Application/Suna.Application.csproj" />
+    <Project Path="src/Suna.Domain/Suna.Domain.csproj" />
+    <Project Path="src/Suna.Infrastructure/Suna.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Suna.IntegrationTests/Suna.IntegrationTests.csproj" />
+    <Project Path="tests/Suna.UnitTests/Suna.UnitTests.csproj" />
+  </Folder>
+</Solution>

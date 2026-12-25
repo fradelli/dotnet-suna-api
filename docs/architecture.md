@@ -1,0 +1,66 @@
+# Architecture
+
+How the Suna API is organized. For anyone who adds a feature. The stack comes from the [decision record](https://github.com/fradelli/playbook/blob/main/docs/decisions/suna-csharp-api.md).
+
+## Projects
+
+The API is a modular monolith. A dependency points only to a project lower in this table.
+
+| Project | Holds | Must not reference |
+| --- | --- | --- |
+| `Suna.Api` | Controllers, request and response types, HTTP errors, OpenAPI, and composition | — |
+| `Suna.Infrastructure` | Implementations of the ports: database, email, and external services | `Suna.Api` |
+| `Suna.Application` | Use cases, their results, and the ports they need | ASP.NET Core, EF Core, Npgsql, OpenAPI |
+| `Suna.Domain` | Entities and rules that need no input or output | Any other project, or those packages |
+
+`ArchitectureTests` checks the references.
+
+## Modules
+
+Inside each project, one folder holds one module, such as `Sports`, `Auth`, or `Players`. A module calls another through a use case, never through its tables or internal types. Code that every module needs stays in the folders that exist now: `Errors`, `Results`, `Health`, and `Http`.
+
+A controller calls the use case directly. The API has no mediator, generic repository, or automatic mapping.
+
+## Results and errors
+
+- A use case returns `Result<T>`: the value, or an `ApplicationError` for a failure that it expects.
+- `ApplicationError` has a kind, which decides the HTTP status, and a public code.
+- A controller turns the error into a response with `this.ToProblem(error)`.
+- An exception means a defect or an outage. It answers 500 with `internal_error` and never shows its message.
+
+| Kind | Status |
+| --- | --- |
+| `Invalid` | 400 |
+| `Unauthorized` | 401 |
+| `Forbidden` | 403 |
+| `NotFound` | 404 |
+| `Conflict` | 409 |
+| `Gone` | 410 |
+| `RuleViolation` | 422 |
+| `Unavailable` | 503 |
+
+Every error body is Problem Details (`application/problem+json`) with two more fields:
+
+- `code`: stable, in `snake_case`. A client branches on it and never on the texts. `ErrorCodes` has the shared codes, which keep the names of the NestJS API; `service_unavailable` is new.
+- `requestId`: the same value as the `X-Request-Id` header.
+
+A request that fails validation has the code `validation_error` and the messages in `errors`, by field.
+
+## HTTP foundation
+
+- **Request ID:** the API keeps the `X-Request-Id` or `X-Correlation-Id` of the caller when it has only letters, digits, `.`, `_`, and `-`, up to 128 characters. Otherwise it creates one.
+- **Logs:** one JSON object per line. The request line has method, path, status, and duration. Logs never hold the query, headers, body, IP address, or the message of an unexpected exception, because each can carry personal data. Do not put personal data in a path.
+- **Rate limit:** 120 requests per minute for each client address, in the memory of one instance. An operation with another limit declares its own policy.
+- **CORS:** credentials are allowed, so the origins are exact. A Vercel preview matches `https://<project>-<anything>-<team>.vercel.app`.
+- **Health:** `/health/live` says that the process runs. `/health/ready` also needs the database, and waits for it for two seconds. Neither has a rate limit.
+
+## Contract
+
+`openapi/suna-api.json` is generated from the code and committed. CI fails when it is out of date. The frontend generates its client from it.
+
+Each operation has an explicit name in `camelCase`, verb first, such as `getReadiness`. The generated client uses that name, so renaming it breaks the frontend.
+
+## Not here yet
+
+- EF Core, the `DbContext`, and migrations arrive with the first table, in SU-E04-T02. The foundation uses Npgsql only for readiness.
+- Authentication arrives in SU-E04-T03.
