@@ -1,7 +1,9 @@
+using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Suna.IntegrationTests;
 
@@ -18,6 +20,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         ["Database:ConnectionString"] = UnreachableDatabase,
     };
 
+    public ConcurrentQueue<string> Logs { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Staging");
@@ -28,6 +32,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         }
 
         builder.ConfigureTestServices(services =>
-            services.AddControllers().AddApplicationPart(typeof(FailureController).Assembly));
+        {
+            services.AddControllers().AddApplicationPart(typeof(FailureController).Assembly);
+            services.AddSingleton<ILoggerProvider>(new LogCollector(Logs));
+        });
     }
 }

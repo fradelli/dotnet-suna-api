@@ -31,3 +31,7 @@ dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CA1822.severity = none
 # xUnit needs public test classes.
 dotnet_diagnostic.CA1515.severity = none
+
+[src/Suna.Infrastructure/Persistence/Migrations/*.cs]
+# The EF Core tool writes these files.
+generated_code = true

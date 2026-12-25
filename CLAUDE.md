@@ -13,7 +13,7 @@ The roadmap and the shared standards live in [`fradelli/playbook`](https://githu
 
 ## Code
 
-- Read [`docs/architecture.md`](docs/architecture.md) before adding a module, an error, or an endpoint.
+- Read [`docs/architecture.md`](docs/architecture.md) before adding a module, an error, or an endpoint, and [`docs/persistence.md`](docs/persistence.md) before changing a table.
 - Treat `fradelli/nestjs-suna-api` as a reference for behavior. The business rules win over it.
 - Keep package versions in `Directory.Packages.props`, on the 10.x line for Microsoft and Npgsql packages.
 - Never edit `openapi/suna-api.json` by hand; regenerate it with the command in [`README.md`](README.md#validate).

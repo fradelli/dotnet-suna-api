@@ -76,6 +76,37 @@
           }
         }
       }
+    },
+    "/sports": {
+      "get": {
+        "tags": [
+          "Sports"
+        ],
+        "summary": "List the sports and the player levels",
+        "operationId": "listSports",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListSportsResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -149,12 +180,89 @@
             "description": "Always `ok`. A failure answers with Problem Details."
           }
         }
+      },
+      "ListSportsResponse": {
+        "required": [
+          "sports",
+          "levels"
+        ],
+        "type": "object",
+        "properties": {
+          "sports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SportResponse"
+            }
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerLevelResponse"
+            }
+          }
+        }
+      },
+      "PlayerLevel": {
+        "enum": [
+          "beginner",
+          "intermediate",
+          "advanced"
+        ],
+        "description": "The levels of the first scale, from the lowest to the highest."
+      },
+      "PlayerLevelResponse": {
+        "required": [
+          "code",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/PlayerLevel"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "SportCode": {
+        "enum": [
+          "futevolei",
+          "beach_tennis",
+          "beach_volleyball"
+        ],
+        "description": "The MVP sports, from SU-BR-014."
+      },
+      "SportResponse": {
+        "required": [
+          "code",
+          "name",
+          "availableLevels"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/SportCode"
+          },
+          "name": {
+            "type": "string"
+          },
+          "availableLevels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerLevel"
+            }
+          }
+        }
       }
     }
   },
   "tags": [
     {
       "name": "Health"
+    },
+    {
+      "name": "Sports"
     }
   ]
 }

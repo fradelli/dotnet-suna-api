@@ -19,7 +19,7 @@ The API is a modular monolith. A dependency points only to a project lower in th
 
 Inside each project, one folder holds one module, such as `Sports`, `Auth`, or `Players`. A module calls another through a use case, never through its tables or internal types. Code that every module needs stays in the folders that exist now: `Errors`, `Results`, `Health`, and `Http`.
 
-A controller calls the use case directly. The API has no mediator, generic repository, or automatic mapping.
+A controller calls the use case directly. A read that has no rule can use its port without a use case, as `SportsController` does. The API has no mediator, generic repository, or automatic mapping.
 
 ## Results and errors
 
@@ -62,5 +62,4 @@ Each operation has an explicit name in `camelCase`, verb first, such as `getRead
 
 ## Not here yet
 
-- EF Core, the `DbContext`, and migrations arrive with the first table, in SU-E04-T02. The foundation uses Npgsql only for readiness.
 - Authentication arrives in SU-E04-T03.
