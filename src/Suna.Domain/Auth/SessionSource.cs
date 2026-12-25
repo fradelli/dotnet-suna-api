@@ -4,4 +4,5 @@ namespace Suna.Domain.Auth;
 public enum SessionSource
 {
     MagicLink,
+    Google,
 }

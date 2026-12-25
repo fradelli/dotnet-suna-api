@@ -38,6 +38,17 @@ public sealed partial class AuthController(RefreshTokenCookie cookie, ILogger<Au
         CancellationToken cancellationToken) =>
         SignedIn(await consume.ExecuteAsync(body.Token.Trim(), cancellationToken));
 
+    [Consumes("application/json")]
+    [HttpPost("google/sign-in", Name = "signInWithGoogle")]
+    [EnableRateLimiting(RateLimits.GoogleSignIn)]
+    [EndpointSummary("Sign in with Google")]
+    [ProducesResponseType<SignedInResponse>(StatusCodes.Status200OK, "application/json")]
+    public async Task<IActionResult> SignInWithGoogle(
+        SignInWithGoogleRequest body,
+        [FromServices] SignInWithGoogle signIn,
+        CancellationToken cancellationToken) =>
+        SignedIn(await signIn.ExecuteAsync(body.Credential.Trim(), cancellationToken));
+
     [HttpPost("refresh", Name = "refreshSession")]
     [EnableRateLimiting(RateLimits.RefreshSession)]
     [EndpointSummary("Renew the session with the refresh cookie")]

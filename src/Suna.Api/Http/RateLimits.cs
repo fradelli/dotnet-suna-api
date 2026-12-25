@@ -10,6 +10,7 @@ internal static class RateLimits
 
     public const string RequestMagicLink = "request-magic-link";
     public const string ConsumeMagicLink = "consume-magic-link";
+    public const string GoogleSignIn = "google-sign-in";
     public const string RefreshSession = "refresh-session";
 
     private static readonly TimeSpan _defaultWindow = TimeSpan.FromMinutes(1);
@@ -29,6 +30,7 @@ internal static class RateLimits
                 LimitAddress(context, DefaultPermitLimit, _defaultWindow));
             options.AddPolicy(RequestMagicLink, context => LimitAddress(context, 5, _authWindow));
             options.AddPolicy(ConsumeMagicLink, context => LimitAddress(context, 10, _authWindow));
+            options.AddPolicy(GoogleSignIn, context => LimitAddress(context, 20, _authWindow));
             options.AddPolicy(RefreshSession, context => LimitAddress(context, 30, _authWindow));
         });
 

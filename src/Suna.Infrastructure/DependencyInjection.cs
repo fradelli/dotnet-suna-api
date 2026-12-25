@@ -46,12 +46,17 @@ public static class DependencyInjection
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<ITokenService, TokenService>();
+        services.AddSingleton<IGoogleIdTokenVerifier, GoogleIdTokenVerifier>();
+        services.AddSingleton(provider => new GoogleSigningKeys(
+            new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(5) },
+            provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton<IMagicLinkSender, SmtpMagicLinkSender>();
         services.AddSingleton<MagicLinkWorker>();
         services.AddSingleton<IMagicLinkRequests>(provider => provider.GetRequiredService<MagicLinkWorker>());
         services.AddHostedService(provider => provider.GetRequiredService<MagicLinkWorker>());
         services.AddScoped<IAuthTransaction, AuthTransaction>();
         services.AddScoped<IBetaTesterStore, BetaTesterStore>();
+        services.AddScoped<IExternalIdentityStore, ExternalIdentityStore>();
         services.AddScoped<IMagicLinkStore, MagicLinkStore>();
         services.AddScoped<ISessionStore, SessionStore>();
 
@@ -61,6 +66,7 @@ public static class DependencyInjection
         services.AddScoped<RefreshSession>();
         services.AddScoped<SendMagicLink>();
         services.AddScoped<SessionOpener>();
+        services.AddScoped<SignInWithGoogle>();
         services.AddScoped<SignOut>();
 
         return services;

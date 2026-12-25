@@ -69,6 +69,7 @@ internal static class BetaTesterCommand
         await output.WriteLineAsync($"Invitations: {data.Invitations}");
         await output.WriteLineAsync($"Magic links: {data.MagicLinks}");
         await output.WriteLineAsync($"Accounts: {data.Accounts}");
+        await output.WriteLineAsync($"External identities: {data.ExternalIdentities}");
         await output.WriteLineAsync($"Sessions: {data.Sessions}");
 
         return 0;

@@ -25,6 +25,14 @@ public sealed record ConsumeMagicLinkRequest
     public required string Token { get; init; }
 }
 
+public sealed record SignInWithGoogleRequest
+{
+    /// <summary>The ID token that Google gives to the web app.</summary>
+    [Required]
+    [StringLength(4096, MinimumLength = 10)]
+    public required string Credential { get; init; }
+}
+
 internal sealed record AccountResponse(
     [property: Required] Guid Id,
     [property: Required] string Email,

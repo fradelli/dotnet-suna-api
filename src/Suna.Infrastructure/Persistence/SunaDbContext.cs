@@ -10,6 +10,8 @@ internal sealed class SunaDbContext(DbContextOptions<SunaDbContext> options) : D
 
     public DbSet<BetaInvitation> BetaInvitations => Set<BetaInvitation>();
 
+    public DbSet<ExternalIdentity> ExternalIdentities => Set<ExternalIdentity>();
+
     public DbSet<MagicLink> MagicLinks => Set<MagicLink>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();

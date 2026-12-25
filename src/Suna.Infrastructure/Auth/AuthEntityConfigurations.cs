@@ -24,6 +24,19 @@ internal sealed class BetaInvitationConfiguration : IEntityTypeConfiguration<Bet
     }
 }
 
+internal sealed class ExternalIdentityConfiguration : IEntityTypeConfiguration<ExternalIdentity>
+{
+    public void Configure(EntityTypeBuilder<ExternalIdentity> builder)
+    {
+        // One account for each identity, and one identity of each provider for each account.
+        builder.HasIndex(identity => new { identity.Provider, identity.Subject }).IsUnique();
+        builder.HasIndex(identity => new { identity.AccountId, identity.Provider }).IsUnique();
+        builder.HasOne<Account>().WithMany().HasForeignKey(identity => identity.AccountId);
+        builder.Property(identity => identity.Id).ValueGeneratedNever();
+        builder.Property(identity => identity.Provider).HasConversion<SnakeCaseEnumConverter<IdentityProvider>>();
+    }
+}
+
 internal sealed class MagicLinkConfiguration : IEntityTypeConfiguration<MagicLink>
 {
     public void Configure(EntityTypeBuilder<MagicLink> builder)

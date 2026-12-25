@@ -9,6 +9,8 @@ namespace Suna.UnitTests;
 
 public sealed class OptionsValidatorTests
 {
+    private const string GoogleClientId = "suna.apps.googleusercontent.com";
+
     [Theory]
     [InlineData("")]
     [InlineData("Host=db;Password=top-secret")]
@@ -70,9 +72,36 @@ public sealed class OptionsValidatorTests
     {
         var result = new AuthOptionsValidator(new StubEnvironment { EnvironmentName = environment }).Validate(
             null,
-            new AuthOptions { Secret = new string('s', 32), WebAppUrl = webAppUrl, CrossSiteCookie = crossSiteCookie });
+            new AuthOptions
+            {
+                CrossSiteCookie = crossSiteCookie,
+                GoogleClientId = GoogleClientId,
+                Secret = new string('s', 32),
+                WebAppUrl = webAppUrl,
+            });
 
         Assert.Equal(valid, result.Succeeded);
+    }
+
+    [Theory]
+    [InlineData("Development", "", true)]
+    [InlineData("Staging", "", false)]
+    [InlineData("Production", GoogleClientId, true)]
+    [InlineData("Production", "top-secret", false)]
+    [InlineData("Development", "top-secret", false)]
+    public void Google_client_id_is_optional_only_in_development(string environment, string clientId, bool valid)
+    {
+        var result = new AuthOptionsValidator(new StubEnvironment { EnvironmentName = environment }).Validate(
+            null,
+            new AuthOptions
+            {
+                GoogleClientId = clientId,
+                Secret = new string('s', 32),
+                WebAppUrl = "https://app.example.com",
+            });
+
+        Assert.Equal(valid, result.Succeeded);
+        Assert.DoesNotContain("top-secret", result.FailureMessage ?? string.Empty, StringComparison.Ordinal);
     }
 
     [Fact]

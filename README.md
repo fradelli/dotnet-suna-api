@@ -22,7 +22,7 @@ The API answers at `http://localhost:3000`, the port that the frontend expects. 
 
 The local PostgreSQL uses port 5433 of `127.0.0.1`. Do not write `localhost` in the connection string: on Windows it tries IPv6 first and takes about two seconds to connect. `migrate` creates or updates its tables; run it again after a pull that brings a migration.
 
-Only an invited email can sign in. Invite one with `dotnet run --project src/Suna.Api -- beta-testers invite`. The emails arrive in the local inbox, at `http://localhost:8026`, and never leave the machine.
+Only an invited email can sign in. Invite one with `dotnet run --project src/Suna.Api -- beta-testers invite`. The emails arrive in the local inbox, at `http://localhost:8026`, and never leave the machine. To sign in with Google, set `Auth__GoogleClientId` to the client ID that the web app uses.
 
 ## Validate
 
@@ -50,6 +50,7 @@ The API reads environment variables and stops at startup when one is wrong. The 
 | `Database__ConnectionString` | Yes | PostgreSQL connection string |
 | `Auth__Secret` | Yes | Random text of at least 32 characters, different in each environment |
 | `Auth__WebAppUrl` | Yes | Origin of the web app, which opens the magic links |
+| `Auth__GoogleClientId` | Outside development | ID of the web app in Google, which is public. Without it, in development, Google sign-in answers 503 |
 | `Auth__CrossSiteCookie` | No | `true` when the web app and the API have different sites, as in preview |
 | `Email__Host` and `Email__FromAddress` | Yes | SMTP server and sender. Outside development the server must use TLS |
 | `Email__Port` | No | 587 by default |
