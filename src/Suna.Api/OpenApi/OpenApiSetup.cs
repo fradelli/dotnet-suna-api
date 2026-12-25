@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
@@ -26,9 +27,27 @@ internal static class OpenApiSetup
 
                 return Task.CompletedTask;
             });
+            options.AddSchemaTransformer(KeepEnumWithoutNullAsync);
             options.AddOperationTransformer(AddDefaultErrorAsync);
             options.AddOperationTransformer(AddSecurityAsync);
         });
+
+    /// <summary>
+    /// A nullable enum shares its schema with the plain one, and would make null valid wherever the enum appears.
+    /// The property that is nullable says so itself.
+    /// </summary>
+    private static Task KeepEnumWithoutNullAsync(
+        OpenApiSchema schema,
+        OpenApiSchemaTransformerContext context,
+        CancellationToken cancellationToken)
+    {
+        if (Nullable.GetUnderlyingType(context.JsonTypeInfo.Type) is { IsEnum: true })
+        {
+            schema.Enum = schema.Enum?.Where(value => value?.GetValueKind() is JsonValueKind.String).ToList();
+        }
+
+        return Task.CompletedTask;
+    }
 
     private static Task AddSecurityAsync(
         OpenApiOperation operation,

@@ -70,9 +70,14 @@ internal sealed class AuthClient(ApiFactory factory) : IDisposable
         return _http.SendAsync(request, Cancellation);
     }
 
-    public Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, string? accessToken)
+    public Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, string? accessToken, object? body = null)
     {
         var request = new HttpRequestMessage(method, path);
+
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
 
         if (accessToken is not null)
         {

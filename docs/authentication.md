@@ -89,7 +89,7 @@ dotnet run --project src/Suna.Api -- beta-testers invite
 | `invite` | The email can sign in. It also gives access back after a revocation |
 | `revoke` | Ends the invitation, the unused links, and the sessions |
 | `locate` | Shows how many rows each table has about the email |
-| `delete-data` | Deletes the invitation, the links, the account, its external identities, and the sessions for good, after a confirmation |
+| `delete-data` | Deletes the invitation, the links, the account, its external identities, its player profile, and the sessions for good, after a confirmation |
 
 The command asks for the email and never prints it. Do not put a tester email in an argument, a ticket, or a pull request.
 
