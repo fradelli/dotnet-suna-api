@@ -1,6 +1,8 @@
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Suna.Api.Cors;
+using Suna.Infrastructure.Auth;
+using Suna.Infrastructure.Email;
 using Suna.Infrastructure.Persistence;
 
 namespace Suna.UnitTests;
@@ -52,6 +54,57 @@ public sealed class OptionsValidatorTests
         });
 
         Assert.Equal(valid, result);
+    }
+
+    [Theory]
+    [InlineData("Development", "http://localhost:3001", false, true)]
+    [InlineData("Development", "http://localhost:3001", true, false)]
+    [InlineData("Staging", "https://app.example.com", true, true)]
+    [InlineData("Production", "http://app.example.com", false, false)]
+    [InlineData("Production", "https://app.example.com/", false, false)]
+    public void Web_app_and_cookie_must_fit_the_environment(
+        string environment,
+        string webAppUrl,
+        bool crossSiteCookie,
+        bool valid)
+    {
+        var result = new AuthOptionsValidator(new StubEnvironment { EnvironmentName = environment }).Validate(
+            null,
+            new AuthOptions { Secret = new string('s', 32), WebAppUrl = webAppUrl, CrossSiteCookie = crossSiteCookie });
+
+        Assert.Equal(valid, result.Succeeded);
+    }
+
+    [Fact]
+    public void Short_secret_is_refused_and_hidden()
+    {
+        var result = new AuthOptionsValidator(new StubEnvironment { EnvironmentName = "Production" })
+            .Validate(null, new AuthOptions { Secret = "top-secret", WebAppUrl = "https://app.example.com" });
+
+        Assert.Contains("Auth__Secret", result.FailureMessage, StringComparison.Ordinal);
+        Assert.DoesNotContain("top-secret", result.FailureMessage, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("smtp.example.com", 587, "user", "password", "a@example.com", true)]
+    [InlineData("smtp.example.com", 587, "", "", "a@example.com", true)]
+    [InlineData("smtp.example.com", 587, "user", "", "a@example.com", false)]
+    [InlineData("smtp.example.com", 0, "", "", "a@example.com", false)]
+    [InlineData("", 587, "", "", "a@example.com", false)]
+    [InlineData("smtp.example.com", 587, "", "", "", false)]
+    public void Email_needs_a_server_a_sender_and_complete_credentials(
+        string host,
+        int port,
+        string user,
+        string password,
+        string from,
+        bool valid)
+    {
+        var result = new EmailOptionsValidator().Validate(
+            null,
+            new EmailOptions { Host = host, Port = port, User = user, Password = password, FromAddress = from });
+
+        Assert.Equal(valid, result.Succeeded);
     }
 
     private static bool Validate(string environment, CorsOptions options) =>

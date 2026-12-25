@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.OpenApi;
+using Suna.Api.Auth;
 using Suna.Api.Errors;
 
 namespace Suna.Api.OpenApi;
@@ -16,11 +18,31 @@ internal static class OpenApiSetup
             {
                 document.Info = new OpenApiInfo { Title = "Suna API", Version = "1.0.0" };
                 document.Servers = [];
+                document.AddComponent(SessionAuthenticationHandler.SchemeName, new OpenApiSecurityScheme
+                {
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                });
 
                 return Task.CompletedTask;
             });
             options.AddOperationTransformer(AddDefaultErrorAsync);
+            options.AddOperationTransformer(AddSecurityAsync);
         });
+
+    private static Task AddSecurityAsync(
+        OpenApiOperation operation,
+        OpenApiOperationTransformerContext context,
+        CancellationToken cancellationToken)
+    {
+        if (context.Description.ActionDescriptor.EndpointMetadata.OfType<IAuthorizeData>().Any())
+        {
+            var scheme = new OpenApiSecuritySchemeReference(SessionAuthenticationHandler.SchemeName, context.Document);
+            operation.Security = [new OpenApiSecurityRequirement { [scheme] = [] }];
+        }
+
+        return Task.CompletedTask;
+    }
 
     /// <summary>Every operation can fail with the same error body, such as a 429 or a 500.</summary>
     private static async Task AddDefaultErrorAsync(

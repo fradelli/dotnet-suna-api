@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.HttpOverrides;
+using Suna.Api.Auth;
+using Suna.Api.Commands;
 using Suna.Api.Cors;
 using Suna.Api.Errors;
 using Suna.Api.Http;
@@ -24,7 +26,8 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 builder.Services.AddExceptionHandler<UnexpectedExceptionHandler>();
 builder.Services.AddJson();
 builder.Services.AddFrontendCors();
-builder.Services.AddDefaultRateLimit();
+builder.Services.AddRateLimits();
+builder.Services.AddSessionAuthentication();
 builder.Services.AddContract();
 builder.Services.AddInfrastructure();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -40,14 +43,19 @@ if (args is [ContractFile.Command, var path])
 {
     await ContractFile.WriteAsync(app.Services, path);
 
-    return;
+    return 0;
 }
 
 if (args is [DatabaseMigrator.Command])
 {
     await DatabaseMigrator.MigrateAsync(app.Services);
 
-    return;
+    return 0;
+}
+
+if (args is [BetaTesterCommand.Command, ..])
+{
+    return await BetaTesterCommand.RunAsync(app.Services, args.ElementAtOrDefault(1), Console.In, Console.Out);
 }
 
 var proxy = app.Configuration.GetSection(ProxyOptions.SectionName).Get<ProxyOptions>();
@@ -64,6 +72,8 @@ app.UseStatusCodePages();
 app.UseRouting();
 app.UseCors();
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
 if (app.Environment.IsDevelopment())
@@ -72,3 +82,5 @@ if (app.Environment.IsDevelopment())
 }
 
 await app.RunAsync();
+
+return 0;

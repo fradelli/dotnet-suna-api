@@ -1,10 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using Suna.Application.Auth;
 using Suna.Application.Health;
 using Suna.Application.Sports;
+using Suna.Infrastructure.Auth;
+using Suna.Infrastructure.Email;
 using Suna.Infrastructure.Persistence;
 using Suna.Infrastructure.Sports;
 
@@ -29,6 +33,35 @@ public static class DependencyInjection
                 RelationalEventId.CommandError,
                 RelationalEventId.ConnectionError)));
         services.AddScoped<ISportsCatalog, SportsCatalog>();
+
+        return services.AddAuth();
+    }
+
+    private static IServiceCollection AddAuth(this IServiceCollection services)
+    {
+        services.AddOptions<AuthOptions>().BindConfiguration(AuthOptions.SectionName).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<AuthOptions>, AuthOptionsValidator>();
+        services.AddOptions<EmailOptions>().BindConfiguration(EmailOptions.SectionName).ValidateOnStart();
+        services.AddSingleton<IValidateOptions<EmailOptions>, EmailOptionsValidator>();
+
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<ITokenService, TokenService>();
+        services.AddSingleton<IMagicLinkSender, SmtpMagicLinkSender>();
+        services.AddSingleton<MagicLinkWorker>();
+        services.AddSingleton<IMagicLinkRequests>(provider => provider.GetRequiredService<MagicLinkWorker>());
+        services.AddHostedService(provider => provider.GetRequiredService<MagicLinkWorker>());
+        services.AddScoped<IAuthTransaction, AuthTransaction>();
+        services.AddScoped<IBetaTesterStore, BetaTesterStore>();
+        services.AddScoped<IMagicLinkStore, MagicLinkStore>();
+        services.AddScoped<ISessionStore, SessionStore>();
+
+        services.AddScoped<AuthenticateSession>();
+        services.AddScoped<BetaTesters>();
+        services.AddScoped<ConsumeMagicLink>();
+        services.AddScoped<RefreshSession>();
+        services.AddScoped<SendMagicLink>();
+        services.AddScoped<SessionOpener>();
+        services.AddScoped<SignOut>();
 
         return services;
     }
