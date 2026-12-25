@@ -56,6 +56,7 @@ A request without a valid session gets the errors of [Authentication](authentica
 | Main sport changed without a level | Keeps the level of the old sport | Clears the level (SU-BR-016 and SU-BR-018) |
 | `mainSport` without a level | `null`, so the saved sport is hidden | The sport, with `level` as `null`, so the onboarding can show it (SU-BR-074) |
 | `null` in a field of `PATCH` | 400 | Counts as absent |
+| Times | Milliseconds | Microseconds |
 | Null character in the name | Passes the validation | 400 with `validation_error` |
 | Name and main sport in the database | Can be null | Required |
 | Error body | The envelope of the NestJS API | Problem Details, with the same codes |

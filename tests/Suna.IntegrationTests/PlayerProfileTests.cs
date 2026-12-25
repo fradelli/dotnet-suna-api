@@ -49,10 +49,8 @@ public sealed class PlayerProfileTests(PostgresFixture postgres)
         Assert.Equal(complete, profile.GetProperty("completion").GetRawText());
         Assert.Equal(complete, body.GetProperty("completion").GetRawText());
 
-        var read = (await GetAsync(client, token)).GetProperty("profile");
-        Assert.Equal(profile.GetProperty("id").GetGuid(), read.GetProperty("id").GetGuid());
-        Assert.Equal("Ana", read.GetProperty("displayName").GetString());
-        Assert.EndsWith("Z", read.GetProperty("createdAt").GetString(), StringComparison.Ordinal);
+        Assert.EndsWith("Z", profile.GetProperty("createdAt").GetString(), StringComparison.Ordinal);
+        Assert.Equal(body.GetRawText(), (await GetAsync(client, token)).GetRawText());
     }
 
     [Fact]
@@ -222,8 +220,19 @@ public sealed class PlayerProfileTests(PostgresFixture postgres)
             await AssertInvalidAsync(client, HttpMethod.Post, token, body);
         }
 
-        await AssertInvalidAsync(client, HttpMethod.Post, token, new { displayName = "Ana", mainSportCode = "padel", mainSportLevel = "beginner" });
-        await AssertInvalidAsync(client, HttpMethod.Post, token, new { displayName = "Ana", mainSportCode = "futevolei", mainSportLevel = "expert" });
+        // A list of codes is not a code, although the usual .NET converter joins it into one value.
+        foreach (var sport in new[] { "padel", "FUTEVOLEI", "futevolei, beach_tennis", "beach_tennis,beach_volleyball", "1", "" })
+        {
+            var body = new { displayName = "Ana", mainSportCode = sport, mainSportLevel = "beginner" };
+            await AssertInvalidAsync(client, HttpMethod.Post, token, body);
+        }
+
+        foreach (var level in new[] { "expert", "Beginner", "intermediate, advanced" })
+        {
+            var body = new { displayName = "Ana", mainSportCode = "futevolei", mainSportLevel = level };
+            await AssertInvalidAsync(client, HttpMethod.Post, token, body);
+        }
+
         await AssertInvalidAsync(client, HttpMethod.Post, token, new { displayName = "Ana", mainSportCode = "futevolei" });
         await AssertInvalidAsync(client, HttpMethod.Post, token, new { displayName = "Ana", mainSportLevel = "beginner" });
         Assert.Equal(0L, await RunSqlAsync(factory, "SELECT count(*) FROM player_profiles"));
@@ -239,6 +248,8 @@ public sealed class PlayerProfileTests(PostgresFixture postgres)
             new { displayName = "A\0na" },
             new { mainSportCode = "padel" },
             new { mainSportCode = 1 },
+            new { mainSportCode = "futevolei, beach_tennis" },
+            new { mainSportLevel = "intermediate, advanced" },
         })
         {
             await AssertInvalidAsync(client, HttpMethod.Patch, token, body);

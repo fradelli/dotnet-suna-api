@@ -90,8 +90,12 @@ internal sealed record PlayerProfileResponse(
         profile.DisplayName,
         new PlayerMainSportResponse(profile.MainSportCode, profile.MainSportLevel),
         PlayerProfileCompletionResponse.From(profile),
-        profile.CreatedAt.UtcDateTime,
-        profile.UpdatedAt.UtcDateTime);
+        ToStoredPrecision(profile.CreatedAt),
+        ToStoredPrecision(profile.UpdatedAt));
+
+    // PostgreSQL keeps microseconds, so the answer to a write equals the next read.
+    private static DateTime ToStoredPrecision(DateTimeOffset time) =>
+        time.UtcDateTime.AddTicks(-(time.Ticks % TimeSpan.TicksPerMicrosecond));
 }
 
 /// <param name="Profile">Null when the account has no player profile.</param>

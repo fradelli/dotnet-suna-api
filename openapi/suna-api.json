@@ -702,7 +702,8 @@
           "beginner",
           "intermediate",
           "advanced"
-        ]
+        ],
+        "description": "The levels of the first scale, from the lowest to the highest."
       },
       "PlayerLevelResponse": {
         "required": [

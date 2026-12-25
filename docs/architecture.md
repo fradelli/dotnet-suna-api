@@ -44,6 +44,8 @@ Every error body is Problem Details (`application/problem+json`) with two more f
 - `code`: stable, in `snake_case`. A client branches on it and never on the texts. `ErrorCodes` has the shared codes, which keep the names of the NestJS API; `service_unavailable` is new.
 - `requestId`: the same value as the `X-Request-Id` header.
 
+A fixed value, such as a sport, is accepted only as its exact public code. Another case or a list of codes fails validation.
+
 A request that fails validation has the code `validation_error` and the messages in `errors`, by field.
 
 ## HTTP foundation
