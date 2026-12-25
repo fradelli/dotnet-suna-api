@@ -4,6 +4,7 @@
 
 ### Added
 
+- `GET /sports`, with the sports and the player levels read from PostgreSQL, the first migration, and the `migrate` command (SU-E04-T02).
 - Foundation of the C# API: configuration checked at startup, JSON logs, Problem Details, CORS, rate limit, health endpoints, and the OpenAPI contract (SU-E04-T01).
 
 ### Changed
@@ -12,7 +13,7 @@
 
 ### Fixed
 
-- Sem alterações nesta categoria.
+- Local readiness answered 503 on Windows, because `localhost` tried IPv6 first and the local PostgreSQL listens only on IPv4 (SU-E04-T02).
 
 ### Removed
 

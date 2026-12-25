@@ -1,10 +1,11 @@
-using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Suna.Api.Cors;
 using Suna.Api.Errors;
 using Suna.Api.Http;
+using Suna.Api.Json;
 using Suna.Api.OpenApi;
 using Suna.Infrastructure;
+using Suna.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,11 +22,7 @@ builder.Logging.AddJsonConsole(options =>
 builder.Services.AddSingleton<IProblemDetailsWriter, JsonProblemDetailsWriter>();
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = ProblemMetadata.Apply);
 builder.Services.AddExceptionHandler<UnexpectedExceptionHandler>();
-// The OpenAPI file reads the first options and the controllers read the second.
-builder.Services.ConfigureHttpJsonOptions(options =>
-    options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
-builder.Services.AddControllers().AddJsonOptions(options =>
-    options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict);
+builder.Services.AddJson();
 builder.Services.AddFrontendCors();
 builder.Services.AddDefaultRateLimit();
 builder.Services.AddContract();
@@ -42,6 +39,13 @@ var app = builder.Build();
 if (args is [ContractFile.Command, var path])
 {
     await ContractFile.WriteAsync(app.Services, path);
+
+    return;
+}
+
+if (args is [DatabaseMigrator.Command])
+{
+    await DatabaseMigrator.MigrateAsync(app.Services);
 
     return;
 }

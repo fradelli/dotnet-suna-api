@@ -1,8 +1,12 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Suna.Application.Health;
+using Suna.Application.Sports;
 using Suna.Infrastructure.Persistence;
+using Suna.Infrastructure.Sports;
 
 namespace Suna.Infrastructure;
 
@@ -15,6 +19,16 @@ public static class DependencyInjection
         services.AddSingleton(provider => CreateDataSource(
             provider.GetRequiredService<IOptions<DatabaseOptions>>().Value));
         services.AddSingleton<IReadinessProbe, DatabaseReadinessProbe>();
+        services.AddDbContext<SunaDbContext>((provider, options) => options
+            .UseNpgsql(provider.GetRequiredService<NpgsqlDataSource>())
+            .UseSnakeCaseNamingConvention()
+            // These events log the exception message, which can carry personal data. The API logs its type.
+            .ConfigureWarnings(warnings => warnings.Ignore(
+                CoreEventId.QueryIterationFailed,
+                CoreEventId.SaveChangesFailed,
+                RelationalEventId.CommandError,
+                RelationalEventId.ConnectionError)));
+        services.AddScoped<ISportsCatalog, SportsCatalog>();
 
         return services;
     }

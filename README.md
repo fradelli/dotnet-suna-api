@@ -14,12 +14,13 @@ The approved product behavior is in the [Suna business rules](https://github.com
 
 ```shell
 docker compose up --detach --wait
+dotnet run --project src/Suna.Api -- migrate
 dotnet run --project src/Suna.Api
 ```
 
 The API answers at `http://localhost:3000`, the port that the frontend expects. In development, the contract is at `http://localhost:3000/openapi/suna-api.json`.
 
-The local PostgreSQL uses port 5433.
+The local PostgreSQL uses port 5433 of `127.0.0.1`. Do not write `localhost` in the connection string: on Windows it tries IPv6 first and takes about two seconds to connect. `migrate` creates or updates its tables; run it again after a pull that brings a migration.
 
 ## Validate
 
@@ -54,5 +55,6 @@ The API reads environment variables and stops at startup when one is wrong. The 
 ## Documents
 
 - [Architecture](docs/architecture.md): modules, results, errors, and the HTTP foundation
+- [Persistence](docs/persistence.md): database conventions and migrations
 - [Agent rules](CLAUDE.md)
 - [Changelog](CHANGELOG.md)
