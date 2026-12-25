@@ -10,14 +10,14 @@ internal static class ApplicationErrorExtensions
     {
         var problem = controller.ProblemDetailsFactory.CreateProblemDetails(
             controller.HttpContext,
-            GetStatus(error.Kind),
+            error.Kind.GetStatus(),
             detail: error.Message);
         problem.Extensions[ProblemMetadata.CodeKey] = error.Code;
 
         return new ObjectResult(problem) { StatusCode = problem.Status };
     }
 
-    private static int GetStatus(ErrorKind kind) => kind switch
+    public static int GetStatus(this ErrorKind kind) => kind switch
     {
         ErrorKind.Invalid => StatusCodes.Status400BadRequest,
         ErrorKind.Unauthorized => StatusCodes.Status401Unauthorized,

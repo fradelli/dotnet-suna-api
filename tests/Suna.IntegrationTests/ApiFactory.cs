@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Suna.Application.Auth;
 
 namespace Suna.IntegrationTests;
 
@@ -14,11 +15,19 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
 
     public Dictionary<string, string> Settings { get; } = new()
     {
+        ["Auth:Secret"] = "top-secret-of-the-tests-with-32-characters",
+        ["Auth:WebAppUrl"] = "https://app.example.com",
         ["Cors:AllowedOrigins:0"] = "https://app.example.com",
         ["Cors:VercelPreview:ProjectSlug"] = "suna-web",
         ["Cors:VercelPreview:TeamSlug"] = "team",
         ["Database:ConnectionString"] = UnreachableDatabase,
+        ["Email:FromAddress"] = "no-reply@example.com",
+        ["Email:Host"] = "127.0.0.1",
     };
+
+    public TestClock Clock { get; } = new();
+
+    public TestInbox Inbox { get; } = new();
 
     public ConcurrentQueue<string> Logs { get; } = new();
 
@@ -34,6 +43,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             services.AddControllers().AddApplicationPart(typeof(FailureController).Assembly);
+            services.AddSingleton<TimeProvider>(Clock);
+            services.AddSingleton<IMagicLinkSender>(Inbox);
             services.AddSingleton<ILoggerProvider>(new LogCollector(Logs));
         });
     }

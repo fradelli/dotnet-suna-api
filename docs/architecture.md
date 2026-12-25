@@ -50,7 +50,7 @@ A request that fails validation has the code `validation_error` and the messages
 
 - **Request ID:** the API keeps the `X-Request-Id` or `X-Correlation-Id` of the caller when it has only letters, digits, `.`, `_`, and `-`, up to 128 characters. Otherwise it creates one.
 - **Logs:** one JSON object per line. The request line has method, path, status, and duration. Logs never hold the query, headers, body, IP address, or the message of an unexpected exception, because each can carry personal data. Do not put personal data in a path.
-- **Rate limit:** 120 requests per minute for each client address, in the memory of one instance. An operation with another limit declares its own policy.
+- **Rate limit:** 120 requests per minute for each client address, in the memory of one instance. An operation with another limit declares its own policy, as the sign-in ones do.
 - **CORS:** credentials are allowed, so the origins are exact. A Vercel preview matches `https://<project>-<anything>-<team>.vercel.app`.
 - **Health:** `/health/live` says that the process runs. `/health/ready` also needs the database, and waits for it for two seconds. Neither has a rate limit.
 
@@ -60,6 +60,6 @@ A request that fails validation has the code `validation_error` and the messages
 
 Each operation has an explicit name in `camelCase`, verb first, such as `getReadiness`. The generated client uses that name, so renaming it breaks the frontend.
 
-## Not here yet
+## Authentication
 
-- Authentication arrives in SU-E04-T03.
+An action that needs a session has `[Authorize]`. [Authentication](authentication.md) has the tokens, the cookie, and the sessions.

@@ -17,6 +17,10 @@ The database is PostgreSQL 18, in Compose, in the tests, and in the deployed env
 
 The domain types carry no EF Core attribute.
 
+## Transactions
+
+Two requests can change the same row at the same time. A use case that reads a row and then decides locks it first, inside a transaction. A read that comes before the lock uses `AsNoTracking`, because EF Core returns the copy that it already tracks. `ISessionStore.LockSessionAsync` is an example, and `RowLock` in the integration tests proves that the lock works.
+
 ## Create a migration
 
 ```shell

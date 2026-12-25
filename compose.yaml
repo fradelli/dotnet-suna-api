@@ -18,5 +18,13 @@ services:
       timeout: 5s
       retries: 10
 
+  # The local inbox. It keeps every email in memory and sends none.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      # 1026 and 8026 on the host leave the usual ports free for the NestJS API.
+      - "127.0.0.1:1026:1025"
+      - "127.0.0.1:8026:8025"
+
 volumes:
   postgres-data:
