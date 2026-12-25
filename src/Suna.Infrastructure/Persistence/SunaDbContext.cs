@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Suna.Domain.Auth;
+using Suna.Domain.Players;
 using Suna.Domain.Sports;
 
 namespace Suna.Infrastructure.Persistence;
@@ -13,6 +14,8 @@ internal sealed class SunaDbContext(DbContextOptions<SunaDbContext> options) : D
     public DbSet<ExternalIdentity> ExternalIdentities => Set<ExternalIdentity>();
 
     public DbSet<MagicLink> MagicLinks => Set<MagicLink>();
+
+    public DbSet<PlayerProfile> PlayerProfiles => Set<PlayerProfile>();
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 

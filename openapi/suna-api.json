@@ -341,6 +341,140 @@
         }
       }
     },
+    "/players/me": {
+      "get": {
+        "tags": [
+          "Players"
+        ],
+        "summary": "Get the player profile of the account and what it still needs",
+        "operationId": "getCurrentPlayerProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentPlayerProfileResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Players"
+        ],
+        "summary": "Create the player profile of the account",
+        "operationId": "createCurrentPlayerProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlayerProfileRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePlayerProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentPlayerProfileResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "Players"
+        ],
+        "summary": "Change the player profile of the account",
+        "operationId": "updateCurrentPlayerProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlayerProfileRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePlayerProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentPlayerProfileResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ]
+      }
+    },
     "/sports": {
       "get": {
         "tags": [
@@ -469,6 +603,52 @@
           }
         }
       },
+      "CreatePlayerProfileRequest": {
+        "required": [
+          "displayName",
+          "mainSportCode",
+          "mainSportLevel"
+        ],
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "maxLength": 80,
+            "minLength": 2,
+            "type": "string",
+            "description": "The API removes the spaces at the start and at the end."
+          },
+          "mainSportCode": {
+            "$ref": "#/components/schemas/SportCode"
+          },
+          "mainSportLevel": {
+            "$ref": "#/components/schemas/PlayerLevel"
+          }
+        }
+      },
+      "CurrentPlayerProfileResponse": {
+        "required": [
+          "profile",
+          "completion"
+        ],
+        "type": "object",
+        "properties": {
+          "profile": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Null when the account has no player profile.",
+                "$ref": "#/components/schemas/PlayerProfileResponse"
+              }
+            ]
+          },
+          "completion": {
+            "description": "What the profile still needs.",
+            "$ref": "#/components/schemas/PlayerProfileCompletionResponse"
+          }
+        }
+      },
       "CurrentSessionResponse": {
         "required": [
           "account",
@@ -539,6 +719,101 @@
             "type": "string"
           }
         }
+      },
+      "PlayerMainSportResponse": {
+        "required": [
+          "sportCode",
+          "level"
+        ],
+        "type": "object",
+        "properties": {
+          "sportCode": {
+            "description": "The only main sport.",
+            "$ref": "#/components/schemas/SportCode"
+          },
+          "level": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Null until the player chooses a level for this sport.",
+                "$ref": "#/components/schemas/PlayerLevel"
+              }
+            ]
+          }
+        }
+      },
+      "PlayerProfileCompletionResponse": {
+        "required": [
+          "state",
+          "isComplete",
+          "missingFields"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/PlayerProfileState"
+          },
+          "isComplete": {
+            "type": "boolean"
+          },
+          "missingFields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerProfileField"
+            }
+          }
+        }
+      },
+      "PlayerProfileField": {
+        "enum": [
+          "displayName",
+          "mainSportCode",
+          "mainSportLevel"
+        ],
+        "description": "The fields that a complete profile needs."
+      },
+      "PlayerProfileResponse": {
+        "required": [
+          "id",
+          "displayName",
+          "mainSport",
+          "completion",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "mainSport": {
+            "$ref": "#/components/schemas/PlayerMainSportResponse"
+          },
+          "completion": {
+            "$ref": "#/components/schemas/PlayerProfileCompletionResponse"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PlayerProfileState": {
+        "enum": [
+          "missing",
+          "incomplete",
+          "complete"
+        ]
       },
       "RequestMagicLinkRequest": {
         "required": [
@@ -643,6 +918,42 @@
             }
           }
         }
+      },
+      "UpdatePlayerProfileRequest": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "maxLength": 80,
+            "minLength": 2,
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The API removes the spaces at the start and at the end."
+          },
+          "mainSportCode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "Another sport without a level clears the level.",
+                "$ref": "#/components/schemas/SportCode"
+              }
+            ]
+          },
+          "mainSportLevel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlayerLevel"
+              }
+            ]
+          }
+        },
+        "description": "Changes only the fields that it has. A null field counts as absent."
       }
     },
     "securitySchemes": {
@@ -658,6 +969,9 @@
     },
     {
       "name": "Health"
+    },
+    {
+      "name": "Players"
     },
     {
       "name": "Sports"

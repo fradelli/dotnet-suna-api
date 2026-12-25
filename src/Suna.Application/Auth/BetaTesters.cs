@@ -62,7 +62,7 @@ public sealed class BetaTesters(
     public Task<BetaTesterData> LocateAsync(string email, CancellationToken cancellationToken) =>
         testers.CountAsync(EmailNormalizer.Normalize(email), cancellationToken);
 
-    /// <summary>Deletes the invitation, the links, and the account with its sessions, for good.</summary>
+    /// <summary>Deletes the invitation, the links, and the account with everything it owns, for good.</summary>
     public Task DeleteDataAsync(string email, CancellationToken cancellationToken)
     {
         var address = EmailNormalizer.Normalize(email);

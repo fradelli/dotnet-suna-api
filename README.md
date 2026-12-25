@@ -65,6 +65,7 @@ The API reads environment variables and stops at startup when one is wrong. The 
 
 - [Architecture](docs/architecture.md): modules, results, errors, and the HTTP foundation
 - [Authentication](docs/authentication.md): sign-in, sessions, errors, and Beta testers
+- [Player profile](docs/players.md): operations, behavior, and errors
 - [Persistence](docs/persistence.md): database conventions and migrations
 - [Agent rules](CLAUDE.md)
 - [Changelog](CHANGELOG.md)

@@ -248,6 +248,51 @@ namespace Suna.Infrastructure.Persistence.Migrations
                     b.ToTable("sessions", (string)null);
                 });
 
+            modelBuilder.Entity("Suna.Domain.Players.PlayerProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("display_name");
+
+                    b.Property<string>("MainSportCode")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("main_sport_code");
+
+                    b.Property<string>("MainSportLevel")
+                        .HasColumnType("text")
+                        .HasColumnName("main_sport_level");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_player_profiles");
+
+                    b.HasIndex("AccountId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_player_profiles_account_id");
+
+                    b.HasIndex("MainSportCode")
+                        .HasDatabaseName("ix_player_profiles_main_sport_code");
+
+                    b.ToTable("player_profiles", (string)null);
+                });
+
             modelBuilder.Entity("Suna.Domain.Sports.Sport", b =>
                 {
                     b.Property<string>("Code")
@@ -321,6 +366,23 @@ namespace Suna.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_sessions_accounts_account_id");
+                });
+
+            modelBuilder.Entity("Suna.Domain.Players.PlayerProfile", b =>
+                {
+                    b.HasOne("Suna.Domain.Auth.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_player_profiles_accounts_account_id");
+
+                    b.HasOne("Suna.Domain.Sports.Sport", null)
+                        .WithMany()
+                        .HasForeignKey("MainSportCode")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_player_profiles_sports_main_sport_code");
                 });
 #pragma warning restore 612, 618
         }

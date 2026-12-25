@@ -7,10 +7,12 @@ using Microsoft.Extensions.Options;
 using Npgsql;
 using Suna.Application.Auth;
 using Suna.Application.Health;
+using Suna.Application.Players;
 using Suna.Application.Sports;
 using Suna.Infrastructure.Auth;
 using Suna.Infrastructure.Email;
 using Suna.Infrastructure.Persistence;
+using Suna.Infrastructure.Players;
 using Suna.Infrastructure.Sports;
 
 namespace Suna.Infrastructure;
@@ -34,6 +36,9 @@ public static class DependencyInjection
                 RelationalEventId.CommandError,
                 RelationalEventId.ConnectionError)));
         services.AddScoped<ISportsCatalog, SportsCatalog>();
+        services.AddScoped<IPlayerProfileStore, PlayerProfileStore>();
+        services.AddScoped<CreatePlayerProfile>();
+        services.AddScoped<UpdatePlayerProfile>();
 
         return services.AddAuth();
     }

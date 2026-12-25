@@ -4,6 +4,7 @@
 
 ### Added
 
+- `GET`, `POST`, and `PATCH /players/me`, with the player profile and what it still needs, and the profile in the `beta-testers` command (SU-E04-T05).
 - Sign-in with Google for invited emails, linked to the account of the same email, and the `Auth__GoogleClientId` variable (SU-E04-T04).
 - Sign-in with a magic link for invited emails, sessions with a refresh cookie, sign-out, emails by SMTP, and the `beta-testers` command (SU-E04-T03).
 - `GET /sports`, with the sports and the player levels read from PostgreSQL, the first migration, and the `migrate` command (SU-E04-T02).

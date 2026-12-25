@@ -42,12 +42,19 @@ public sealed class BetaTesterTests(PostgresFixture postgres)
 
         foreach (var email in new[] { "other@example.com", Email })
         {
-            await client.SignInAsync(email);
+            var signedIn = await client.SignInAsync(email);
+            using var profile = await client.SendAsync(
+                HttpMethod.Post,
+                "/players/me",
+                signedIn.AccessToken,
+                new { displayName = "Ana", mainSportCode = "futevolei", mainSportLevel = "beginner" });
+            Assert.Equal(HttpStatusCode.Created, profile.StatusCode);
             using var google = await client.SignInWithGoogleAsync(factory.Google.Issue(email, subject: email));
             Assert.Equal(HttpStatusCode.OK, google.StatusCode);
         }
 
-        const string found = "Invitations: 1\nMagic links: 1\nAccounts: 1\nExternal identities: 1\nSessions: 2\n";
+        const string found =
+            "Invitations: 1\nMagic links: 1\nAccounts: 1\nExternal identities: 1\nSessions: 2\nPlayer profiles: 1\n";
 
         Assert.EndsWith(found, (await RunAsync(factory, "locate", Email)).Output, StringComparison.Ordinal);
         Assert.Equal(1, (await RunAsync(factory, "delete-data", $"{Email}\nno")).ExitCode);
