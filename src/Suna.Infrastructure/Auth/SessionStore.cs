@@ -13,8 +13,9 @@ internal sealed class SessionStore(SunaDbContext context) : ISessionStore
     public Task<Account?> FindAccountAsync(string email, CancellationToken cancellationToken) =>
         context.Accounts.SingleOrDefaultAsync(account => account.Email == email, cancellationToken);
 
+    // Not tracked: LockSessionAsync would return this copy instead of the row that it reads under the lock.
     public Task<Session?> FindSessionAsync(Guid id, CancellationToken cancellationToken) =>
-        context.Sessions.SingleOrDefaultAsync(session => session.Id == id, cancellationToken);
+        context.Sessions.AsNoTracking().SingleOrDefaultAsync(session => session.Id == id, cancellationToken);
 
     public async Task<Session?> LockSessionAsync(Guid id, CancellationToken cancellationToken)
     {

@@ -50,13 +50,18 @@ internal sealed class AuthClient(ApiFactory factory) : IDisposable
         return await ReadAsync(response);
     }
 
-    public Task<HttpResponseMessage> RefreshAsync(string? refreshToken)
+    public Task<HttpResponseMessage> RefreshAsync(string? refreshToken, string? accessToken = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, "/auth/refresh");
 
         if (refreshToken is not null)
         {
             request.Headers.Add("Cookie", $"suna_refresh_token={refreshToken}");
+        }
+
+        if (accessToken is not null)
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         }
 
         return _http.SendAsync(request, Cancellation);

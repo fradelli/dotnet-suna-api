@@ -7,7 +7,7 @@ internal static class RowLock
 {
     /// <summary>
     /// Starts the requests while the test holds a row, and frees it only when every request waits for a lock.
-    /// Without that, requests in the same process rarely meet in the database.
+    /// Without that, requests in the same process rarely meet in the database. The SQL can also change the row.
     /// </summary>
     public static async Task<HttpResponseMessage[]> MeetAsync(
         ApiFactory factory,
@@ -23,7 +23,7 @@ internal static class RowLock
 
         var responses = Task.WhenAll(requests.Select(request => request()));
         await WaitForLocksAsync(database, requests.Length, cancellationToken);
-        await transaction.RollbackAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return await responses;
     }

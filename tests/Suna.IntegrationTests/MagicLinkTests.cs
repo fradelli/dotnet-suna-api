@@ -181,6 +181,23 @@ public sealed class MagicLinkTests(PostgresFixture postgres)
         await ErrorTests.AssertProblem(limited, HttpStatusCode.TooManyRequests, "rate_limited");
     }
 
+    [Fact]
+    public async Task Sign_ins_have_their_own_rate_limit()
+    {
+        await using var factory = await postgres.CreateApiAsync();
+        using var client = new AuthClient(factory);
+        var unknown = new string('a', 43);
+
+        for (var count = 0; count < 10; count++)
+        {
+            using var allowed = await client.ConsumeAsync(unknown);
+            Assert.Equal(HttpStatusCode.Unauthorized, allowed.StatusCode);
+        }
+
+        using var limited = await client.ConsumeAsync(unknown);
+        await ErrorTests.AssertProblem(limited, HttpStatusCode.TooManyRequests, "rate_limited");
+    }
+
     private static string? GetId(SignedIn signedIn, string property) =>
         signedIn.Body.GetProperty(property).GetProperty("id").GetString();
 }

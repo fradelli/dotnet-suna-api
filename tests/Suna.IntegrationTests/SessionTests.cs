@@ -100,6 +100,50 @@ public sealed class SessionTests(PostgresFixture postgres)
         Assert.Equal(HttpStatusCode.OK, next.StatusCode);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Renewal_that_waits_for_a_revocation_is_refused(bool sendsAccessToken)
+    {
+        await using var factory = await postgres.CreateApiAsync();
+        using var client = new AuthClient(factory);
+        var signedIn = await SignInAsync(client);
+
+        var responses = await RowLock.MeetAsync(
+            factory,
+            "UPDATE sessions SET revoked_at = now() RETURNING id",
+            () => client.RefreshAsync(signedIn.RefreshToken, sendsAccessToken ? signedIn.AccessToken : null));
+
+        await ErrorTests.AssertProblem(responses.Single(), HttpStatusCode.Unauthorized, "refresh_token_revoked");
+    }
+
+    [Fact]
+    public async Task Renewals_have_their_own_rate_limit()
+    {
+        await using var factory = await postgres.CreateApiAsync();
+        using var client = new AuthClient(factory);
+
+        for (var count = 0; count < 30; count++)
+        {
+            using var allowed = await client.RefreshAsync("unknown");
+            Assert.Equal(HttpStatusCode.Unauthorized, allowed.StatusCode);
+        }
+
+        using var limited = await client.RefreshAsync("unknown");
+        await ErrorTests.AssertProblem(limited, HttpStatusCode.TooManyRequests, "rate_limited");
+    }
+
+    [Fact]
+    public async Task Cookie_works_between_two_sites_only_when_configured()
+    {
+        await using var factory = await postgres.CreateApiAsync(("Auth:CrossSiteCookie", "true"));
+        using var client = new AuthClient(factory);
+        var signedIn = await SignInAsync(client);
+
+        Assert.Contains("samesite=none", signedIn.SetCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("secure", signedIn.SetCookie, StringComparison.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public async Task Replaced_token_gives_the_token_in_use_for_30_seconds()
     {
