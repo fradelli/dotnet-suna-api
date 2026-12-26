@@ -2,7 +2,14 @@
 
 The C# API of Suna. It replaces `fradelli/nestjs-suna-api`, as the [decision record](https://github.com/fradelli/playbook/blob/main/docs/decisions/suna-csharp-api.md) explains.
 
-The approved product behavior is in the [Suna business rules](https://github.com/fradelli/playbook/blob/main/projects/suna/business-rules/README.md).
+## Business rules
+
+The approved rules live in the playbook:
+
+- [Live index](https://github.com/fradelli/playbook/blob/main/projects/suna/business-rules/README.md): the rules as they are now.
+- [Pinned revision](https://github.com/fradelli/playbook/blob/1cf5a24a94a46b0c122404021104756ee8b8361e/projects/suna/business-rules/README.md): the revision that this API follows. Open roadmap tasks own the rules that it does not implement yet.
+
+Rule IDs look like `SU-BR-001`. [`CLAUDE.md`](CLAUDE.md#business-rules) says how to cite them. Update the pin when the API matches a newer merged revision.
 
 ## Requirements
 
