@@ -33,7 +33,10 @@ internal sealed class SessionAuthenticationHandler(
             return AuthenticateResult.NoResult();
         }
 
-        var result = await authenticate.ExecuteAsync(authorization[Prefix.Length..].Trim(), Context.RequestAborted);
+        var result = await authenticate.ExecuteAsync(
+            authorization[Prefix.Length..].Trim(),
+            allowForbiddenAccount: Context.GetEndpoint()?.Metadata.GetMetadata<AllowForbiddenAccountAttribute>() is not null,
+            Context.RequestAborted);
 
         if (!result.IsSuccess)
         {

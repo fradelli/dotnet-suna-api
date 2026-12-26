@@ -20,10 +20,10 @@ public sealed record CreatePlayerProfileRequest
     public required string DisplayName { get; init => field = value?.Trim()!; }
 
     [Required]
-    public required SportCode MainSportCode { get; init; }
+    public required SportCode? MainSportCode { get; init; }
 
     [Required]
-    public required PlayerLevel MainSportLevel { get; init; }
+    public required PlayerLevel? MainSportLevel { get; init; }
 }
 
 /// <summary>Changes only the fields that it has. A null field counts as absent.</summary>
@@ -43,7 +43,7 @@ public sealed record UpdatePlayerProfileRequest : IValidatableObject
     {
         if (this is { DisplayName: null, MainSportCode: null, MainSportLevel: null })
         {
-            yield return new ValidationResult("Send at least one field of the profile.", ["profile"]);
+            yield return new ValidationResult("Send at least one field of the profile.");
         }
     }
 }

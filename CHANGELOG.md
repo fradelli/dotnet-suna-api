@@ -12,10 +12,14 @@
 
 ### Changed
 
-- Sem alterações nesta categoria.
+- Validation errors come in `issues`, each with the `path` of the field in the JSON body, and no longer in `errors` (SU-E04-T10).
+- The contract lists the error statuses and codes of each operation (SU-E04-T10).
+- A request body has 100 KB at most (SU-E04-T10).
+- Outside development, the API starts only when the CORS origins accept `Auth__WebAppUrl` (SU-E04-T10).
 
 ### Fixed
 
+- A blocked or disabled account could not sign out (SU-E04-T10).
 - Local readiness answered 503 on Windows, because `localhost` tried IPv6 first and the local PostgreSQL listens only on IPv4 (SU-E04-T02).
 
 ### Removed

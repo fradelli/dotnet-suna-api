@@ -15,4 +15,12 @@ public sealed class FailureController : ControllerBase
     public IActionResult Validation(ValidationBody body) => Ok(body);
 }
 
-public sealed record ValidationBody([Required] string? Name);
+public sealed record ValidationBody
+{
+    [Required]
+    public string? Name { get; init; }
+
+    public ValidationAddress? Address { get; init; }
+}
+
+public sealed record ValidationAddress(string? Street);

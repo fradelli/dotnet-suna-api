@@ -20,6 +20,8 @@ The rules come from [accounts and access](https://github.com/fradelli/playbook/b
 
 Add `[Authorize]` to the action and read `HttpContext.GetCurrentSession()`. The check reads the session from the database on every request, so a session that ends stops at once.
 
+A blocked or disabled account gets 403. `[AllowForbiddenAccount]` lets it through, and only the two sign-out operations have it: the person can always end their sessions.
+
 ## Parameters
 
 | Item | Value |
@@ -74,7 +76,7 @@ The web app receives an ID token from Google and sends it. The API accepts the t
 | `refresh_token_expired` | 401 | The session reached its time limit |
 | `refresh_token_revoked` | 401 | The session ended before its time limit |
 | `refresh_token_reused` | 401 | A token replaced more than 30 seconds ago came back, and the session ended |
-| `account_auth_forbidden` | 403 | The account is blocked or disabled |
+| `account_auth_forbidden` | 403 | The account is blocked or disabled. Sign-out does not answer it |
 
 ## Beta testers
 

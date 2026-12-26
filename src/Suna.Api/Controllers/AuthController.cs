@@ -22,6 +22,7 @@ public sealed partial class AuthController(RefreshTokenCookie cookie, ILogger<Au
     [EndpointSummary("Request a magic link")]
     [EndpointDescription("The answer is the same for every email, also when no link is sent.")]
     [ProducesResponseType<RequestMagicLinkResponse>(StatusCodes.Status202Accepted, "application/json")]
+    [ProducesError(typeof(AuthErrors), nameof(AuthErrors.TooManyPendingRequests))]
     public IActionResult RequestMagicLink(RequestMagicLinkRequest body, [FromServices] IMagicLinkRequests requests) =>
         requests.TryAdd(body.Email)
             ? Accepted(RequestMagicLinkResponse.Accepted)
@@ -32,6 +33,13 @@ public sealed partial class AuthController(RefreshTokenCookie cookie, ILogger<Au
     [EnableRateLimiting(RateLimits.ConsumeMagicLink)]
     [EndpointSummary("Sign in with a magic link")]
     [ProducesResponseType<SignedInResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesError(
+        typeof(AuthErrors),
+        nameof(AuthErrors.InvalidMagicLink),
+        nameof(AuthErrors.MagicLinkAlreadyUsed),
+        nameof(AuthErrors.MagicLinkSuperseded),
+        nameof(AuthErrors.MagicLinkExpired),
+        nameof(AuthErrors.AccountForbidden))]
     public async Task<IActionResult> ConsumeMagicLink(
         ConsumeMagicLinkRequest body,
         [FromServices] ConsumeMagicLink consume,
@@ -43,6 +51,12 @@ public sealed partial class AuthController(RefreshTokenCookie cookie, ILogger<Au
     [EnableRateLimiting(RateLimits.GoogleSignIn)]
     [EndpointSummary("Sign in with Google")]
     [ProducesResponseType<SignedInResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesError(
+        typeof(AuthErrors),
+        nameof(AuthErrors.InvalidGoogleCredential),
+        nameof(AuthErrors.ExternalIdentityConflict),
+        nameof(AuthErrors.GoogleUnavailable),
+        nameof(AuthErrors.AccountForbidden))]
     public async Task<IActionResult> SignInWithGoogle(
         SignInWithGoogleRequest body,
         [FromServices] SignInWithGoogle signIn,
@@ -53,6 +67,13 @@ public sealed partial class AuthController(RefreshTokenCookie cookie, ILogger<Au
     [EnableRateLimiting(RateLimits.RefreshSession)]
     [EndpointSummary("Renew the session with the refresh cookie")]
     [ProducesResponseType<SignedInResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesError(
+        typeof(AuthErrors),
+        nameof(AuthErrors.InvalidRefreshToken),
+        nameof(AuthErrors.RefreshTokenExpired),
+        nameof(AuthErrors.RefreshTokenRevoked),
+        nameof(AuthErrors.RefreshTokenReused),
+        nameof(AuthErrors.AccountForbidden))]
     public async Task<IActionResult> Refresh(
         [FromServices] RefreshSession refresh,
         CancellationToken cancellationToken)
@@ -73,6 +94,7 @@ public sealed partial class AuthController(RefreshTokenCookie cookie, ILogger<Au
     [ProducesResponseType<CurrentSessionResponse>(StatusCodes.Status200OK, "application/json")]
     public IActionResult GetCurrentSession() => Ok(CurrentSessionResponse.From(HttpContext.GetCurrentSession()));
 
+    [AllowForbiddenAccount]
     [Authorize]
     [HttpPost("sign-out", Name = "signOut")]
     [EndpointSummary("End the session in use")]
@@ -85,6 +107,7 @@ public sealed partial class AuthController(RefreshTokenCookie cookie, ILogger<Au
         return NoContent();
     }
 
+    [AllowForbiddenAccount]
     [Authorize]
     [HttpPost("sign-out-all", Name = "signOutAll")]
     [EndpointSummary("End every session of the account")]

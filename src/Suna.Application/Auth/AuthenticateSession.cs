@@ -9,7 +9,13 @@ namespace Suna.Application.Auth;
 /// </summary>
 public sealed class AuthenticateSession(ISessionStore sessions, ITokenService tokens, TimeProvider clock)
 {
-    public async Task<Result<CurrentSession>> ExecuteAsync(string accessToken, CancellationToken cancellationToken)
+    /// <param name="accessToken">The token of the request.</param>
+    /// <param name="allowForbiddenAccount">True when a blocked or disabled account can still act, as in a sign-out.</param>
+    /// <param name="cancellationToken">Stops the reads.</param>
+    public async Task<Result<CurrentSession>> ExecuteAsync(
+        string accessToken,
+        bool allowForbiddenAccount,
+        CancellationToken cancellationToken)
     {
         if (await tokens.ReadAccessTokenAsync(accessToken) is not { } claims
             || await sessions.FindSessionAsync(claims.SessionId, cancellationToken) is not { } session
@@ -24,7 +30,7 @@ public sealed class AuthenticateSession(ISessionStore sessions, ITokenService to
             return AuthErrors.SessionInactive;
         }
 
-        return account.Status == AccountStatus.Active
+        return allowForbiddenAccount || account.Status == AccountStatus.Active
             ? new CurrentSession(account, session.Id)
             : AuthErrors.AccountForbidden;
     }

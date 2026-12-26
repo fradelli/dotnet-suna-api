@@ -22,4 +22,18 @@ public sealed class StartupTests
         Assert.Contains(variable, exception.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("top-secret", exception.Message, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("https://www.example.com", false)]
+    [InlineData("https://suna-web-git-develop-team.vercel.app", true)]
+    public void Web_app_must_be_an_allowed_origin(string webAppUrl, bool starts)
+    {
+        using var factory = new ApiFactory();
+        factory.Settings["Auth:WebAppUrl"] = webAppUrl;
+
+        var exception = Record.Exception(() => factory.CreateClient().Dispose());
+
+        Assert.Equal(starts, exception is null);
+        Assert.True(starts || exception!.Message.Contains("Cors__AllowedOrigins", StringComparison.Ordinal));
+    }
 }
