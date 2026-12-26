@@ -19,6 +19,12 @@ The roadmap and the shared standards live in [`fradelli/playbook`](https://githu
 - Never edit `openapi/suna-api.json` by hand; regenerate it with the command in [`README.md`](README.md#validate).
 - Never apply a migration at startup.
 
+## Business rules
+
+- Read the rules through the links in [`README.md`](README.md#business-rules).
+- Cite each `SU-BR-` ID that a new or changed test enforces in a comment right above the test, such as `// SU-BR-007` or `// SU-BR-016 and SU-BR-018`.
+- Cite the affected IDs in the description of a pull request that enforces or changes a rule.
+
 ## Git and validation
 
 - Start from `develop`. Name the branch `claude/<task ID>-<description>` or `codex/<task ID>-<description>`.
