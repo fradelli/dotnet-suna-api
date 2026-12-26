@@ -10,6 +10,7 @@ internal static class CorsSetup
     {
         services.AddOptions<CorsOptions>().BindConfiguration(CorsOptions.SectionName).ValidateOnStart();
         services.AddSingleton<IValidateOptions<CorsOptions>, CorsOptionsValidator>();
+        services.AddSingleton<IValidateOptions<CorsOptions>, WebAppOriginValidator>();
         services.AddCors();
 
         // Credentials are allowed because the browser sends the refresh cookie.

@@ -13,7 +13,7 @@ namespace Suna.Api.Controllers;
 [Tags("Health")]
 public sealed class HealthController(IReadinessProbe readiness) : ControllerBase
 {
-    private static readonly ApplicationError _notReady =
+    public static ApplicationError NotReady { get; } =
         new(ErrorKind.Unavailable, ErrorCodes.ServiceUnavailable, "A required dependency is unavailable.");
 
     [HttpGet("live", Name = "getLiveness")]
@@ -24,7 +24,7 @@ public sealed class HealthController(IReadinessProbe readiness) : ControllerBase
     [HttpGet("ready", Name = "getReadiness")]
     [EndpointSummary("Check whether the API can receive application traffic")]
     [ProducesResponseType<HealthResponse>(StatusCodes.Status200OK, "application/json")]
-    [ProducesResponseType<ApiProblem>(StatusCodes.Status503ServiceUnavailable, "application/problem+json")]
+    [ProducesError(typeof(HealthController), nameof(NotReady))]
     public async Task<IActionResult> GetReadiness(CancellationToken cancellationToken) =>
-        await readiness.IsReadyAsync(cancellationToken) ? Ok(HealthResponse.Ok) : this.ToProblem(_notReady);
+        await readiness.IsReadyAsync(cancellationToken) ? Ok(HealthResponse.Ok) : this.ToProblem(NotReady);
 }

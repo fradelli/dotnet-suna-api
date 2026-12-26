@@ -46,14 +46,23 @@ Every error body is Problem Details (`application/problem+json`) with two more f
 
 A fixed value, such as a sport, is accepted only as its exact public code. Another case or a list of codes fails validation.
 
-A request that fails validation has the code `validation_error` and the messages in `errors`, by field.
+A request that fails validation has the code `validation_error` and a list of `issues`. Each issue has a `message` for developers and a `path`, the JSON names that lead to the field:
+
+```json
+{ "path": ["displayName"], "message": "The displayName field is required." }
+```
+
+The path is empty when the issue is about the whole body. A value that the JSON reader cannot convert, such as an unknown sport, stops the reading, so it is the only issue.
+
+In a request type, write a required number, date, or fixed value as nullable with `[Required]`. Without the `?`, the API cannot name the missing field. The contract still refuses `null`.
 
 ## HTTP foundation
 
 - **Request ID:** the API keeps the `X-Request-Id` or `X-Correlation-Id` of the caller when it has only letters, digits, `.`, `_`, and `-`, up to 128 characters. Otherwise it creates one.
 - **Logs:** one JSON object per line. The request line has method, path, status, and duration. Logs never hold the query, headers, body, IP address, or the message of an unexpected exception, because each can carry personal data. Do not put personal data in a path.
 - **Rate limit:** 120 requests per minute for each client address, in the memory of one instance. An operation with another limit declares its own policy, as the sign-in ones do.
-- **CORS:** credentials are allowed, so the origins are exact. A Vercel preview matches `https://<project>-<anything>-<team>.vercel.app`.
+- **Body size:** 100 KB at most. A larger body answers 413.
+- **CORS:** credentials are allowed, so the origins are exact. Outside development, the API does not start when they leave out `Auth__WebAppUrl`. A Vercel preview matches `https://<project>-<anything>-<team>.vercel.app`.
 - **Health:** `/health/live` says that the process runs. `/health/ready` also needs the database, and waits for it for two seconds. Neither has a rate limit.
 
 ## Contract
@@ -61,6 +70,14 @@ A request that fails validation has the code `validation_error` and the messages
 `openapi/suna-api.json` is generated from the code and committed. CI fails when it is out of date. The frontend generates its client from it.
 
 Each operation has an explicit name in `camelCase`, verb first, such as `getReadiness`. The generated client uses that name, so renaming it breaks the frontend.
+
+Each operation lists its error statuses and the codes of each one:
+
+- Name the errors of the use case with `[ProducesError(typeof(AuthErrors), nameof(AuthErrors.InvalidMagicLink))]` on the action.
+- The API adds the errors of validation, session, rate limit, and defects by itself.
+- The `default` response is for the errors of the HTTP layer, such as 413 and 415, and for codes that a client does not know yet.
+
+The integration tests fail when an operation answers a code that its contract does not list.
 
 ## Authentication
 

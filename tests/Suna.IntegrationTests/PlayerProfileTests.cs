@@ -264,6 +264,30 @@ public sealed class PlayerProfileTests(PostgresFixture postgres)
         }
     }
 
+    [Fact]
+    public async Task Invalid_field_is_named_as_in_the_request()
+    {
+        await using var factory = await postgres.CreateApiAsync();
+        using var client = new AuthClient(factory);
+        var token = await SignInAsync(client, Email);
+
+        foreach (var (method, body, paths) in new (HttpMethod, object, string[])[]
+        {
+            (HttpMethod.Post, new { }, ["displayName", "mainSportCode", "mainSportLevel"]),
+            (HttpMethod.Post, new { displayName = "A", mainSportCode = "futevolei" }, ["displayName", "mainSportLevel"]),
+            (HttpMethod.Post, new { displayName = "Ana", mainSportCode = "padel", mainSportLevel = "beginner" }, ["mainSportCode"]),
+            (HttpMethod.Patch, new { displayName = "A" }, ["displayName"]),
+            (HttpMethod.Patch, new { mainSportLevel = "expert" }, ["mainSportLevel"]),
+            (HttpMethod.Patch, new { }, [""]),
+        })
+        {
+            using var response = await client.SendAsync(method, Path, token, body);
+            var problem = await ErrorTests.AssertProblem(response, HttpStatusCode.BadRequest, "validation_error");
+
+            Assert.Equal(paths, ErrorTests.GetIssuePaths(problem).Order());
+        }
+    }
+
     private static async Task AssertInvalidAsync(AuthClient client, HttpMethod method, string token, object body)
     {
         using var response = await client.SendAsync(method, Path, token, body);

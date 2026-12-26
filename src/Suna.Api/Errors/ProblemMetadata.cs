@@ -7,6 +7,7 @@ namespace Suna.Api.Errors;
 internal static class ProblemMetadata
 {
     public const string CodeKey = "code";
+    public const string IssuesKey = "issues";
     public const string RequestIdKey = "requestId";
 
     /// <summary>Adds the fields that every error of this API has.</summary>
@@ -23,7 +24,6 @@ internal static class ProblemMetadata
 
     private static string GetDefaultCode(ProblemDetails problem) => problem switch
     {
-        HttpValidationProblemDetails or ValidationProblemDetails => ErrorCodes.ValidationError,
         { Status: StatusCodes.Status401Unauthorized } => ErrorCodes.Unauthorized,
         { Status: StatusCodes.Status403Forbidden } => ErrorCodes.Forbidden,
         { Status: StatusCodes.Status404NotFound or StatusCodes.Status410Gone } => ErrorCodes.ResourceNotFound,

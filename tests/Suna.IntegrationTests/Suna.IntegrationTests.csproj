@@ -14,4 +14,8 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Suna.Api/Suna.Api.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="../../openapi/suna-api.json" Link="suna-api.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

@@ -26,6 +26,6 @@ internal sealed record ApiProblem
     [Required]
     public required string RequestId { get; init; }
 
-    /// <summary>Messages by field, only when the code is <c>validation_error</c>.</summary>
-    public IDictionary<string, string[]>? Errors { get; init; }
+    /// <summary>What is wrong with the request, only when the code is <c>validation_error</c>.</summary>
+    public IReadOnlyList<ApiValidationIssue>? Issues { get; init; }
 }

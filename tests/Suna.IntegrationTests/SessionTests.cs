@@ -247,9 +247,7 @@ public sealed class SessionTests(PostgresFixture postgres)
         using var client = new AuthClient(factory);
         var signedIn = await SignInAsync(client);
         var link = await client.GetLinkAsync(Email);
-        await using var block = factory.Services.GetRequiredService<NpgsqlDataSource>()
-            .CreateCommand("UPDATE accounts SET status = 'blocked'");
-        await block.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        await SetStatusAsync(factory, "blocked");
 
         using var me = await client.SendAsync(HttpMethod.Get, "/auth/me", signedIn.AccessToken);
         using var refresh = await client.RefreshAsync(signedIn.RefreshToken);
@@ -259,6 +257,27 @@ public sealed class SessionTests(PostgresFixture postgres)
         {
             await ErrorTests.AssertProblem(response, HttpStatusCode.Forbidden, "account_auth_forbidden");
         }
+    }
+
+    // SU-BR-010
+    [Theory]
+    [InlineData("blocked", "/auth/sign-out", HttpStatusCode.OK)]
+    [InlineData("disabled", "/auth/sign-out", HttpStatusCode.OK)]
+    [InlineData("blocked", "/auth/sign-out-all", HttpStatusCode.Unauthorized)]
+    public async Task Account_that_cannot_sign_in_can_still_sign_out(string status, string path, HttpStatusCode otherSession)
+    {
+        await using var factory = await postgres.CreateApiAsync();
+        using var client = new AuthClient(factory);
+        var phone = await SignInAsync(client);
+        var laptop = await client.SignInAsync(Email);
+        await SetStatusAsync(factory, status);
+
+        using var response = await client.SendAsync(HttpMethod.Post, path, phone.AccessToken);
+        AssertSignedOut(response);
+
+        await SetStatusAsync(factory, "active");
+        Assert.Equal(HttpStatusCode.Unauthorized, await client.GetSessionStatusAsync(phone.AccessToken));
+        Assert.Equal(otherSession, await client.GetSessionStatusAsync(laptop.AccessToken));
     }
 
     [Fact]
@@ -299,6 +318,14 @@ public sealed class SessionTests(PostgresFixture postgres)
         var rows = (string)(await read.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
         Assert.Contains("token_hash", rows, StringComparison.Ordinal);
         Assert.DoesNotContain(secrets, value => rows.Contains(value, StringComparison.Ordinal));
+    }
+
+    private static async Task SetStatusAsync(ApiFactory factory, string status)
+    {
+        await using var update = factory.Services.GetRequiredService<NpgsqlDataSource>()
+            .CreateCommand("UPDATE accounts SET status = $1");
+        update.Parameters.AddWithValue(status);
+        await update.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
     }
 
     private static async Task WaitForLogAsync(ApiFactory factory, string text)

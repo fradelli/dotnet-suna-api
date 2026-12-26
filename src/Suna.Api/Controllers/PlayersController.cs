@@ -29,6 +29,7 @@ public sealed class PlayersController : ControllerBase
     [HttpPost(Name = "createCurrentPlayerProfile")]
     [EndpointSummary("Create the player profile of the account")]
     [ProducesResponseType<CurrentPlayerProfileResponse>(StatusCodes.Status201Created, "application/json")]
+    [ProducesError(typeof(PlayerErrors), nameof(PlayerErrors.ProfileAlreadyExists))]
     public async Task<IActionResult> Create(
         CreatePlayerProfileRequest body,
         [FromServices] CreatePlayerProfile create,
@@ -37,8 +38,8 @@ public sealed class PlayersController : ControllerBase
         var result = await create.ExecuteAsync(
             AccountId,
             body.DisplayName,
-            body.MainSportCode,
-            body.MainSportLevel,
+            body.MainSportCode!.Value,
+            body.MainSportLevel!.Value,
             cancellationToken);
 
         return result.IsSuccess
@@ -50,6 +51,7 @@ public sealed class PlayersController : ControllerBase
     [HttpPatch(Name = "updateCurrentPlayerProfile")]
     [EndpointSummary("Change the player profile of the account")]
     [ProducesResponseType<CurrentPlayerProfileResponse>(StatusCodes.Status200OK, "application/json")]
+    [ProducesError(typeof(PlayerErrors), nameof(PlayerErrors.ProfileNotFound))]
     public async Task<IActionResult> Update(
         UpdatePlayerProfileRequest body,
         [FromServices] UpdatePlayerProfile update,

@@ -55,7 +55,7 @@ The API reads environment variables and stops at startup when one is wrong. The 
 | `Email__Host` and `Email__FromAddress` | Yes | SMTP server and sender. Outside development the server must use TLS |
 | `Email__Port` | No | 587 by default |
 | `Email__User` and `Email__Password` | No | SMTP credentials |
-| `Cors__AllowedOrigins__0`, `__1`, … | Yes | Exact browser origins. Outside development they use `https` and a public host |
+| `Cors__AllowedOrigins__0`, `__1`, … | Yes | Exact browser origins. Outside development they use `https` and a public host, and must accept `Auth__WebAppUrl` |
 | `Cors__VercelPreview__ProjectSlug` and `Cors__VercelPreview__TeamSlug` | No | Accept the previews of one Vercel project. Not allowed in production |
 | `Proxy__TrustForwardedHeaders` | No | `true` only behind one proxy, so the rate limit sees the address of the client |
 

@@ -11,7 +11,13 @@ using Suna.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.AddServerHeader = false;
+
+    // The largest valid body is a Google token of 4 KB. The server default is about 30 MB.
+    options.Limits.MaxRequestBodySize = 100 * 1024;
+});
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole(options =>
 {

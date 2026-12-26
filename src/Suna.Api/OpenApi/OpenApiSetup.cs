@@ -1,8 +1,16 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.OpenApi;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.OpenApi;
 using Suna.Api.Auth;
 using Suna.Api.Errors;
+using Suna.Application.Auth;
+using Suna.Application.Errors;
 
 namespace Suna.Api.OpenApi;
 
@@ -26,8 +34,9 @@ internal static class OpenApiSetup
 
                 return Task.CompletedTask;
             });
+            options.AddDocumentTransformer(RefuseNullInRequiredFieldsAsync);
             options.AddSchemaTransformer(KeepEnumWithoutNullAsync);
-            options.AddOperationTransformer(AddDefaultErrorAsync);
+            options.AddOperationTransformer(AddErrorsAsync);
             options.AddOperationTransformer(AddSecurityAsync);
         });
 
@@ -48,6 +57,37 @@ internal static class OpenApiSetup
         }
     }
 
+    /// <summary>
+    /// A required value of a request is nullable in C#, so <c>[Required]</c> can see that it is missing. The API
+    /// still refuses null.
+    /// </summary>
+    private static Task RefuseNullInRequiredFieldsAsync(
+        OpenApiDocument document,
+        OpenApiDocumentTransformerContext context,
+        CancellationToken cancellationToken)
+    {
+        var bodies =
+            from path in document.Paths.Values
+            where path.Operations is not null
+            from operation in path.Operations!.Values
+            where operation.RequestBody?.Content is not null
+            from content in operation.RequestBody!.Content!.Values
+            select content.Schema;
+
+        foreach (var body in bodies.Where(body => body is { Properties: not null, Required: not null }))
+        {
+            foreach (var name in body!.Required!)
+            {
+                if (body.Properties![name].OneOf is { } options)
+                {
+                    body.Properties[name] = options.Single(option => option.Type != JsonSchemaType.Null);
+                }
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
     private static Task AddSecurityAsync(
         OpenApiOperation operation,
         OpenApiOperationTransformerContext context,
@@ -62,26 +102,77 @@ internal static class OpenApiSetup
         return Task.CompletedTask;
     }
 
-    /// <summary>Every operation can fail with the same error body, such as a 429 or a 500.</summary>
-    private static async Task AddDefaultErrorAsync(
+    /// <summary>
+    /// Lists the codes of each error status. The default response covers the errors of the HTTP layer itself and
+    /// tells the client to expect a code that it does not know.
+    /// </summary>
+    private static async Task AddErrorsAsync(
         OpenApiOperation operation,
         OpenApiOperationTransformerContext context,
         CancellationToken cancellationToken)
     {
         var schema = await context.GetOrCreateSchemaAsync(typeof(ApiProblem), null, cancellationToken);
         context.Document!.AddComponent(nameof(ApiProblem), schema);
+        var problem = new OpenApiSchemaReference(nameof(ApiProblem), context.Document);
 
         operation.Responses ??= [];
-        operation.Responses.TryAdd("default", new OpenApiResponse
+
+        foreach (var status in GetErrors(context.Description).GroupBy(error => error.Status, error => error.Code))
         {
-            Description = "Error",
-            Content = new Dictionary<string, OpenApiMediaType>
+            var codes = new OpenApiSchema
             {
-                ["application/problem+json"] = new()
+                Type = JsonSchemaType.Object,
+                Required = new HashSet<string> { ProblemMetadata.CodeKey },
+                Properties = new Dictionary<string, IOpenApiSchema>
                 {
-                    Schema = new OpenApiSchemaReference(nameof(ApiProblem), context.Document),
+                    [ProblemMetadata.CodeKey] = new OpenApiSchema
+                    {
+                        Type = JsonSchemaType.String,
+                        Enum = [.. status.Distinct().Select(code => JsonValue.Create(code))],
+                    },
                 },
-            },
-        });
+            };
+            operation.Responses[status.Key.ToString(CultureInfo.InvariantCulture)] =
+                CreateError(ReasonPhrases.GetReasonPhrase(status.Key), new OpenApiSchema { AllOf = [problem, codes] });
+        }
+
+        operation.Responses["default"] = CreateError("Error", problem);
+    }
+
+    private static OpenApiResponse CreateError(string description, IOpenApiSchema schema) => new()
+    {
+        Description = description,
+        Content = new Dictionary<string, OpenApiMediaType> { ["application/problem+json"] = new() { Schema = schema } },
+    };
+
+    private static IEnumerable<(int Status, string Code)> GetErrors(ApiDescription description)
+    {
+        var metadata = description.ActionDescriptor.EndpointMetadata;
+        var errors = metadata.OfType<ProducesErrorAttribute>().SelectMany(attribute => attribute.Errors).ToList();
+
+        if (metadata.OfType<IAuthorizeData>().Any())
+        {
+            errors.AddRange([AuthErrors.InvalidAccessToken, AuthErrors.SessionInactive]);
+
+            if (!metadata.OfType<AllowForbiddenAccountAttribute>().Any())
+            {
+                errors.Add(AuthErrors.AccountForbidden);
+            }
+        }
+
+        var all = errors.Select(error => (error.Kind.GetStatus(), error.Code))
+            .Append((StatusCodes.Status500InternalServerError, ErrorCodes.InternalError));
+
+        if (description.ParameterDescriptions.Any(parameter => parameter.Source == BindingSource.Body))
+        {
+            all = all.Append((StatusCodes.Status400BadRequest, ErrorCodes.ValidationError));
+        }
+
+        if (!metadata.OfType<DisableRateLimitingAttribute>().Any())
+        {
+            all = all.Append((StatusCodes.Status429TooManyRequests, ErrorCodes.RateLimited));
+        }
+
+        return all.Order();
     }
 }

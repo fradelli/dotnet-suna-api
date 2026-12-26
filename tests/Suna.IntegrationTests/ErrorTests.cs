@@ -41,15 +41,37 @@ public sealed class ErrorTests : IDisposable
     }
 
     [Theory]
-    [InlineData("{}")]
-    [InlineData("{ not json")]
-    public async Task Invalid_body_is_a_validation_problem(string json)
+    [InlineData("{}", "name")]
+    [InlineData("""{"name":null}""", "name")]
+    [InlineData("""{"name":1}""", "name")]
+    [InlineData("""{"address":{"street":1}}""", "address.street")]
+    [InlineData("{ not json", "")]
+    [InlineData("null", "")]
+    [InlineData("", "")]
+    public async Task Invalid_body_is_a_validation_problem_that_names_the_field(string json, string path)
     {
         using var client = _factory.CreateClient();
         using var content = new StringContent(json, new System.Net.Http.Headers.MediaTypeHeaderValue("application/json"));
         using var response = await client.PostAsync("/test/validation", content, TestContext.Current.CancellationToken);
 
-        await AssertProblem(response, HttpStatusCode.BadRequest, "validation_error");
+        var body = await AssertProblem(response, HttpStatusCode.BadRequest, "validation_error");
+        Assert.Equal([path], GetIssuePaths(body));
+        Assert.DoesNotContain("System.", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("Suna.", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"errors\"", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Body_over_the_limit_is_a_problem()
+    {
+        _factory.UseKestrel(port: 0);
+        using var client = _factory.CreateClient();
+        using var content = new StringContent(
+            $$"""{"name":"{{new string('a', 100 * 1024)}}"}""",
+            new System.Net.Http.Headers.MediaTypeHeaderValue("application/json"));
+        using var response = await client.PostAsync("/test/validation", content, TestContext.Current.CancellationToken);
+
+        await AssertProblem(response, HttpStatusCode.RequestEntityTooLarge, "bad_request");
     }
 
     [Fact]
@@ -96,6 +118,13 @@ public sealed class ErrorTests : IDisposable
         Assert.Equal(code, problem.GetProperty("code").GetString());
         Assert.Equal(response.Headers.GetValues("X-Request-Id").Single(), problem.GetProperty("requestId").GetString());
 
+        Contract.AssertDeclared(response.RequestMessage!, status, code);
+
         return problem.GetRawText();
     }
+
+    /// <summary>Returns the path of each issue as text, which is empty when the issue is about the whole body.</summary>
+    internal static IEnumerable<string> GetIssuePaths(string problem) =>
+        from issue in JsonDocument.Parse(problem).RootElement.GetProperty("issues").EnumerateArray()
+        select string.Join('.', issue.GetProperty("path").EnumerateArray().Select(part => part.GetString()));
 }
